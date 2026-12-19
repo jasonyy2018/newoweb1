@@ -1,0 +1,70 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: newoweb-db
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-newoweb}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
+      POSTGRES_DB: ${POSTGRES_DB:-newoweb}
+    volumes:
+      - newoweb-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-newoweb} -d ${POSTGRES_DB:-newoweb}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - newoweb-network
+
+  next-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: newoweb-app
+    env_file:
+      - .env
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-newoweb}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-newoweb}?schema=public
+    volumes:
+      - newoweb-articles:/app/data/articles
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+    restart: unless-stopped
+    networks:
+      - newoweb-network
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: newoweb-nginx
+    ports:
+      - "192.168.100.11:8090:80"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - next-web
+    healthcheck:
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+    restart: unless-stopped
+    networks:
+      - newoweb-network
+
+networks:
+  newoweb-network:
+    driver: bridge
+
+volumes:
+  newoweb-pgdata:
+  newoweb-articles:
