@@ -5,6 +5,9 @@ const withNextIntl = createNextIntlPlugin();
 
 const chatServiceUrl = (process.env.CHAT_SERVICE_URL || '').replace(/\/+$/, '');
 const isProd = process.env.NODE_ENV === 'production';
+// Only emit HTTPS-only headers when the site is actually served over HTTPS.
+// Otherwise `upgrade-insecure-requests` makes browsers try to load CSS/JS over HTTPS on an HTTP deployment.
+const httpsEnabled = process.env.ENABLE_HTTPS === 'true';
 
 const contentSecurityPolicy = [
     "default-src 'self'",
@@ -18,7 +21,7 @@ const contentSecurityPolicy = [
     "base-uri 'self'",
     "form-action 'self'",
     "object-src 'none'",
-    ...(isProd ? ['upgrade-insecure-requests'] : []),
+    ...(httpsEnabled ? ['upgrade-insecure-requests'] : []),
 ].join('; ');
 
 const securityHeaders = [
@@ -28,7 +31,7 @@ const securityHeaders = [
     { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
     { key: 'Content-Security-Policy', value: contentSecurityPolicy },
     { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
-    ...(isProd
+    ...(httpsEnabled
         ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
         : []),
 ];
