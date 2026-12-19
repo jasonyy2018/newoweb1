@@ -25,52 +25,54 @@ export default async function SolutionsSection() {
     }));
 
     return (
-        <section id="services" className="relative py-24 bg-[#0d0d0e] text-white overflow-hidden">
-            <div aria-hidden="true" className="absolute inset-0 bg-grid bg-grid-fade opacity-50 pointer-events-none" />
+        <section id="services" className="relative min-h-svh py-28 flex flex-col justify-center overflow-hidden">
             <div
                 aria-hidden="true"
-                className="absolute top-1/3 -left-40 w-[420px] h-[420px] rounded-full bg-primary/10 blur-[130px] pointer-events-none"
+                className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_70%_55%_at_50%_50%,rgba(5,5,6,0.78)_10%,transparent_78%)]"
             />
             <div className="container mx-auto px-4 relative z-10">
-                <div className="max-w-[680px] mx-auto text-center mb-16">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">
+                <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary mb-4">
                         {tCommon('solutions')}
                     </p>
-                    <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4 text-balance">
+                    <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.02em] mb-5 text-balance">
                         <span className="text-gradient-primary">AI {tCommon('solutions')}</span>
                     </h2>
-                    <p className="text-base text-gray-400 leading-relaxed text-pretty">
+                    <p className="text-base sm:text-lg text-gray-400 leading-relaxed text-pretty">
                         {t('solutions_subtitle')}
                     </p>
                 </div>
 
-                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-5">
                     {solutions.map((item, index) => (
-                        <Reveal key={item.id} delay={(index % 3) * 90}>
-                            <SpotlightCard className="glass-card hover:border-primary/40 rounded-2xl p-8 h-full transition-all duration-500 hover:-translate-y-1.5 hover:shadow-[0_20px_60px_-20px_rgba(255,122,0,0.45)] group flex flex-col justify-between">
+                        <Reveal key={item.id} delay={(index % 3) * 90} className="h-full">
+                            <SpotlightCard className="glass-card hover:border-primary/40 rounded-3xl p-7 sm:p-8 h-full min-h-[270px] transition-all duration-500 hover:-translate-y-1 hover:shadow-[0_24px_70px_-24px_rgba(255,122,0,0.5)] group flex flex-col justify-between">
                                 <div>
-                                    <div className="flex justify-between items-start gap-3 mb-6">
-                                        <div className="w-12 h-12 bg-gradient-to-br from-primary/25 to-amber-500/10 border border-primary/30 rounded-xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors duration-300 shrink-0">
-                                            <item.icon size={24} />
+                                    <div className="flex justify-between items-start mb-7">
+                                        <div className="w-11 h-11 bg-gradient-to-br from-primary/25 to-amber-500/10 border border-primary/30 rounded-2xl flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white group-hover:border-primary transition-colors duration-300 shrink-0">
+                                            <item.icon size={21} />
                                         </div>
-                                        <span className="text-xs font-medium bg-primary/10 text-secondary border border-primary/25 px-2.5 py-1 rounded-lg">
-                                            {item.benefit}
+                                        <span className="font-mono text-4xl sm:text-5xl font-semibold text-white/[0.08] group-hover:text-primary/25 transition-colors duration-300 leading-none">
+                                            {String(index + 1).padStart(2, '0')}
                                         </span>
                                     </div>
-                                    <h3 className="text-xl font-semibold text-white mb-3 tracking-tight">
+                                    <span className="inline-block text-[11px] font-medium bg-primary/10 text-secondary border border-primary/25 px-2.5 py-1 rounded-full mb-3">
+                                        {item.benefit}
+                                    </span>
+                                    <h3 className="text-xl sm:text-2xl font-semibold text-white mb-3 tracking-tight">
                                         {item.title}
                                     </h3>
-                                    <p className="text-sm text-gray-400 mb-6 leading-relaxed text-pretty">
+                                    <p className="text-sm text-gray-400 leading-relaxed text-pretty">
                                         {item.desc}
                                     </p>
                                 </div>
 
                                 <Link
                                     href={`/solutions/${item.id}`}
-                                    className="text-sm font-semibold text-gray-200 group-hover:text-primary inline-flex items-center gap-1.5 transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md"
+                                    className="mt-6 inline-flex items-center gap-1.5 text-sm font-semibold text-gray-200 group-hover:text-primary transition-colors duration-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-md w-fit"
                                 >
                                     <span>{tCommon('learnMore')}</span>
-                                    <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]" />
+                                    <ArrowRight size={15} className="group-hover:translate-x-1 transition-transform duration-300" />
                                 </Link>
                             </SpotlightCard>
                         </Reveal>

@@ -15,35 +15,43 @@ export default async function DeliveryProcess() {
     const steps = t.raw('process_steps') as ProcessStep[];
 
     return (
-        <section className="relative py-24 bg-[#0d0d0e] text-white border-y border-white/10 overflow-hidden">
-            <div aria-hidden="true" className="absolute inset-0 bg-grid bg-grid-fade opacity-40 pointer-events-none" />
+        <section className="relative min-h-svh py-28 flex flex-col justify-center overflow-hidden">
+            <div
+                aria-hidden="true"
+                className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_65%_50%_at_50%_50%,rgba(5,5,6,0.76)_15%,transparent_78%)]"
+            />
             <div className="container mx-auto px-4 relative z-10">
-                <div className="max-w-[680px] mx-auto text-center mb-16">
-                    <p className="text-xs font-semibold uppercase tracking-widest text-primary mb-3">
+                <div className="max-w-3xl mx-auto text-center mb-16 sm:mb-20">
+                    <p className="text-[11px] font-semibold uppercase tracking-[0.3em] text-primary mb-4">
                         {t('process_eyebrow')}
                     </p>
-                    <h2 className="text-3xl sm:text-4xl font-semibold tracking-tight mb-4 text-balance">
+                    <h2 className="text-4xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.02em] mb-5 text-balance">
                         <span className="text-gradient-primary">{t('process_title')}</span>
                     </h2>
-                    <p className="text-base text-gray-400 leading-relaxed text-pretty">
+                    <p className="text-base sm:text-lg text-gray-400 leading-relaxed text-pretty">
                         {t('process_subtitle')}
                     </p>
                 </div>
 
-                <div className="relative grid md:grid-cols-3 gap-6">
+                <div className="relative grid md:grid-cols-3 gap-5">
                     {/* Glowing connector line on desktop */}
                     <div
                         aria-hidden="true"
-                        className="hidden md:block absolute top-[52px] left-[16%] right-[16%] h-px divider-glow pointer-events-none"
+                        className="hidden md:block absolute top-[72px] left-[14%] right-[14%] h-px divider-glow pointer-events-none"
                     />
                     {steps.map((item, idx) => (
-                        <Reveal key={item.step} delay={idx * 100}>
-                            <SpotlightCard className="glass-card hover:border-primary/40 rounded-2xl p-8 flex flex-col justify-between h-full transition-colors duration-300">
+                        <Reveal key={item.step} delay={idx * 100} className="h-full">
+                            <SpotlightCard className="glass-card hover:border-primary/40 rounded-3xl p-8 flex flex-col justify-between h-full min-h-[300px] transition-colors duration-300">
                                 <div>
-                                    <span className="inline-flex items-center font-mono text-xs font-semibold text-primary bg-primary/10 border border-primary/30 px-2.5 py-1 rounded-lg mb-6 glow-primary">
-                                        STEP {item.step}
-                                    </span>
-                                    <h3 className="text-xl font-semibold text-white mb-3 tracking-tight">
+                                    <div className="flex items-baseline justify-between mb-8">
+                                        <span className="font-mono text-6xl font-semibold leading-none text-white/[0.08]">
+                                            {String(idx + 1).padStart(2, '0')}
+                                        </span>
+                                        <span className="font-mono text-[11px] font-semibold text-primary bg-primary/10 border border-primary/30 px-3 py-1 rounded-full glow-primary">
+                                            STEP {item.step}
+                                        </span>
+                                    </div>
+                                    <h3 className="text-xl sm:text-2xl font-semibold text-white mb-3 tracking-tight">
                                         {item.title}
                                     </h3>
                                     <p className="text-sm text-gray-400 leading-relaxed mb-8 text-pretty">

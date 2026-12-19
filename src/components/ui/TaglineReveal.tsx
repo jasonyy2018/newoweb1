@@ -46,21 +46,21 @@ export default function TaglineReveal({ text }: { text: string }) {
     }, [tokens.length]);
 
     return (
-        <section className="relative py-24 lg:py-32 bg-[#111112] border-y border-white/10 overflow-hidden">
+        <section className="relative min-h-svh flex items-center py-24 overflow-hidden">
             <div
                 aria-hidden="true"
-                className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[300px] rounded-full bg-primary/10 blur-[120px] pointer-events-none"
+                className="absolute inset-0 pointer-events-none bg-[radial-gradient(ellipse_60%_45%_at_50%_50%,rgba(5,5,6,0.72)_20%,transparent_78%)]"
             />
             <div className="container mx-auto px-4 relative z-10">
-                <div ref={containerRef} className="max-w-3xl mx-auto text-center">
-                    <p className="text-3xl sm:text-4xl lg:text-5xl font-semibold tracking-tight leading-snug text-balance">
+                <div ref={containerRef} className="max-w-4xl mx-auto text-center">
+                    <p className="text-3xl sm:text-5xl lg:text-6xl font-semibold tracking-[-0.02em] leading-[1.18] text-balance">
                         {tokens.map((token, idx) => (
                             <span
                                 key={idx}
                                 className={`transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
                                     idx < revealedCount
                                         ? 'opacity-100 text-gradient-primary'
-                                        : 'opacity-20 text-white'
+                                        : 'opacity-15 text-white'
                                 }`}
                             >
                                 {token}

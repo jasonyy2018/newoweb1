@@ -1080,7 +1080,8 @@
         "cta_title": "Get a tailored AI architecture plan for your team",
         "cta_subtitle": "Speak directly with a principal solutions architect to review data readiness, timeline, and budget scope.",
         "cta_button": "Schedule Architecture Review",
-        "cta_note": "24h response · Mutual NDA available · No lock in"
+        "cta_note": "24h response · Mutual NDA available · No lock in",
+        "hero_scroll": "Scroll to explore"
     },
     "Consent": {
         "text": "We use cookies and local storage to analyze site traffic (Matomo) and, with your consent, to show ads (Google AdSense) so we can keep improving our service.",

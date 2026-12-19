@@ -6,7 +6,8 @@ import DeliveryProcess from '@/components/ui/DeliveryProcess';
 import Testimonials from '@/components/ui/Testimonials';
 import FaqSection from '@/components/ui/FaqSection';
 import FinalCtaSection from '@/components/ui/FinalCtaSection';
-import { AdBanner } from '@/components/ads';
+import HomeBackdropLoader from '@/components/three/HomeBackdropLoader';
+import ScrollProgress from '@/components/ui/ScrollProgress';
 
 export default async function Home({
     params,
@@ -18,15 +19,19 @@ export default async function Home({
     const t = await getTranslations({ locale, namespace: 'HomeEnhancements' });
 
     return (
-        <>
-            <Hero />
-            <SolutionsSection />
-            <TaglineReveal text={t('tagline_text')} />
-            <DeliveryProcess />
-            <AdBanner position="between-sections" />
-            <Testimonials />
-            <FaqSection />
-            <FinalCtaSection />
-        </>
+        <div className="relative bg-[#050506] text-white min-h-screen overflow-clip">
+            <HomeBackdropLoader />
+            <ScrollProgress />
+
+            <div className="relative z-10">
+                <Hero />
+                <SolutionsSection />
+                <TaglineReveal text={t('tagline_text')} />
+                <DeliveryProcess />
+                <Testimonials />
+                <FaqSection />
+                <FinalCtaSection />
+            </div>
+        </div>
     );
 }
