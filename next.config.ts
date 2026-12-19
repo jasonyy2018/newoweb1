@@ -47,6 +47,9 @@ const nextConfig: NextConfig = {
     images: {
         formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 60 * 60 * 24, // 24小时缓存
+        // Production servers behind a transparent proxy (e.g. Clash fake-IP 198.18.x.x)
+        // resolve allowlisted upstreams to private IPs; remotePatterns still restricts hosts.
+        dangerouslyAllowLocalIP: true,
         remotePatterns: [
             {
                 protocol: 'https',
