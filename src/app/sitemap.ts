@@ -1,16 +1,25 @@
 import { MetadataRoute } from 'next';
 import { getAllArticles } from '@/lib/articles';
+import { CASE_SLUGS, SOLUTION_SLUGS } from '@/lib/siteData';
+import { LOCALES, localizedUrl } from '@/lib/seo';
+
+function alternatesFor(path: string) {
+    const languages: Record<string, string> = {};
+    for (const locale of LOCALES) {
+        languages[locale] = localizedUrl(locale, path);
+    }
+    languages['x-default'] = localizedUrl('zh', path);
+    return { languages };
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
-    const baseUrl = 'https://www.wisdomitc.com';
-    const locales = ['zh', 'en', 'ja'];
-
     const staticPages = [
         { path: '', priority: 1, changeFrequency: 'weekly' as const },
         { path: '/solutions', priority: 0.8, changeFrequency: 'weekly' as const },
         { path: '/case-studies', priority: 0.8, changeFrequency: 'weekly' as const },
         { path: '/blog', priority: 0.8, changeFrequency: 'daily' as const },
         { path: '/about', priority: 0.7, changeFrequency: 'monthly' as const },
+        { path: '/contact', priority: 0.7, changeFrequency: 'monthly' as const },
         { path: '/privacy', priority: 0.3, changeFrequency: 'monthly' as const },
         { path: '/terms', priority: 0.3, changeFrequency: 'monthly' as const },
         { path: '/pricing', priority: 0.8, changeFrequency: 'weekly' as const },
@@ -18,76 +27,61 @@ export default function sitemap(): MetadataRoute.Sitemap {
     ];
 
     const sitemapEntries: MetadataRoute.Sitemap = [];
+    const now = new Date();
 
     // Static pages for each locale
-    locales.forEach((locale) => {
+    LOCALES.forEach((locale) => {
         staticPages.forEach((page) => {
             sitemapEntries.push({
-                url: `${baseUrl}/${locale}${page.path}`,
-                lastModified: new Date(),
+                url: localizedUrl(locale, page.path),
+                lastModified: now,
                 changeFrequency: page.changeFrequency,
                 priority: page.priority,
+                alternates: alternatesFor(page.path),
             });
         });
     });
 
     // Dynamic blog article pages
-    locales.forEach((locale) => {
+    LOCALES.forEach((locale) => {
         const articles = getAllArticles(locale);
         articles.forEach((article) => {
+            const path = `/blog/${article.slug}`;
+            const parsedDate = new Date(article.date);
             sitemapEntries.push({
-                url: `${baseUrl}/${locale}/blog/${article.slug}`,
-                lastModified: new Date(article.date),
+                url: localizedUrl(locale, path),
+                lastModified: Number.isNaN(parsedDate.getTime()) ? now : parsedDate,
                 changeFrequency: 'monthly',
                 priority: 0.6,
+                alternates: alternatesFor(path),
             });
         });
     });
 
     // Dynamic case study pages
-    const caseKeys = [
-        'manufacturing-quality-control',
-        'smart-retail-recommendation',
-        'predictive-maintenance-wind-farm',
-        'fintech-risk-assessment',
-        'logistics-route-optimization',
-        'precision-agriculture-yield',
-        'smart-education-personalized',
-        'smart-grid-management',
-        'real-estate-valuation-ai',
-        'media-sentiment-analysis',
-        'hotel-guest-experience',
-        'drone-powerline-inspection'
-    ];
-
-    locales.forEach((locale) => {
-        caseKeys.forEach((slug) => {
+    LOCALES.forEach((locale) => {
+        CASE_SLUGS.forEach((slug) => {
+            const path = `/case-studies/${slug}`;
             sitemapEntries.push({
-                url: `${baseUrl}/${locale}/case-studies/${slug}`,
-                lastModified: new Date(),
+                url: localizedUrl(locale, path),
+                lastModified: now,
                 changeFrequency: 'monthly',
                 priority: 0.7,
+                alternates: alternatesFor(path),
             });
         });
     });
 
     // Dynamic solution pages
-    const solutionKeys = [
-        'data-analytics',
-        'nlp',
-        'computer-vision',
-        'predictive-analytics',
-        'intelligent-automation',
-        'custom-ai-models'
-    ];
-
-    locales.forEach((locale) => {
-        solutionKeys.forEach((slug) => {
+    LOCALES.forEach((locale) => {
+        SOLUTION_SLUGS.forEach((slug) => {
+            const path = `/solutions/${slug}`;
             sitemapEntries.push({
-                url: `${baseUrl}/${locale}/solutions/${slug}`,
-                lastModified: new Date(),
+                url: localizedUrl(locale, path),
+                lastModified: now,
                 changeFrequency: 'monthly',
                 priority: 0.8,
+                alternates: alternatesFor(path),
             });
         });
     });

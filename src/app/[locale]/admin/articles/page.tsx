@@ -1,5 +1,4 @@
-import { cookies } from 'next/headers';
-import { redirect } from '@/i18n/routing';
+import { requireAdminAuth } from '@/lib/auth';
 import AdminNav from '@/components/admin/AdminNav';
 import ArticleCmsClient from '@/components/admin/ArticleCmsClient';
 import { getAdminArticlesAction } from '@/app/actions/articles';
@@ -10,12 +9,7 @@ export default async function AdminArticlesPage({
     params: Promise<{ locale: string }>;
 }) {
     const { locale } = await params;
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-
-    if (!session || session.value !== 'authenticated') {
-        redirect({ href: '/admin/login', locale });
-    }
+    await requireAdminAuth(locale);
 
     const res = await getAdminArticlesAction(locale);
     const initialArticles = res.data || [];

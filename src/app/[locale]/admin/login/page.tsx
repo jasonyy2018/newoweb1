@@ -19,7 +19,7 @@ export default function AdminLoginPage() {
         if (result.success) {
             router.push('/admin/consultations');
         } else {
-            setError('用户名或密码错误');
+            setError(result.error && result.error.startsWith('Too many') ? result.error : '用户名或密码错误');
             setLoading(false);
         }
     }

@@ -1,9 +1,14 @@
+import Image from 'next/image';
 import { getAllArticles, getArticleBySlug } from '@/lib/articles';
 import { notFound } from 'next/navigation';
 import { Metadata } from 'next';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { Link } from '@/i18n/routing';
 import EnterpriseJsonLd from '@/components/geo/EnterpriseJsonLd';
 import GeoExecutiveVerdict from '@/components/geo/GeoExecutiveVerdict';
+import { buildPageMetadata } from '@/lib/seo';
+import { sanitizeArticleHtml } from '@/lib/sanitize';
+import HeroBackdrop from '@/components/ui/HeroBackdrop';
 
 interface Props {
     params: Promise<{
@@ -37,30 +42,32 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
         };
     }
 
-    return {
-        title: `${article.title} | Tech Blog`,
+    return buildPageMetadata({
+        locale,
+        path: `/blog/${slug}`,
+        title: article.title,
         description: article.description,
-        openGraph: {
-            title: article.title,
-            description: article.description,
-            type: 'article',
-            publishedTime: article.date,
-            authors: [article.author],
-            tags: article.tags,
-            locale: locale,
-        },
-    };
+        image: article.image,
+        type: 'article',
+        publishedTime: article.date,
+        authors: [article.author],
+        tags: article.tags,
+        keywords: article.tags,
+    });
 }
 
 export default async function ArticlePage({ params }: Props) {
     const { slug, locale } = await params;
+    setRequestLocale(locale);
     const article = getArticleBySlug(slug, locale);
 
     if (!article) {
         notFound();
     }
 
+    const t = await getTranslations({ locale, namespace: 'Blog' });
     const primaryTag = article.tags[0] || 'Enterprise Tech';
+    const safeContent = sanitizeArticleHtml(article.content);
 
     return (
         <div className="bg-white min-h-screen">
@@ -84,8 +91,9 @@ export default async function ArticlePage({ params }: Props) {
             />
 
             {/* Hero Section */}
-            <div className="bg-dark pt-32 pb-16 md:pt-40 md:pb-20">
-                <div className="container mx-auto px-4">
+            <div className="bg-[#0d0d0e] pt-32 pb-16 md:pt-40 md:pb-20 relative overflow-hidden">
+                <HeroBackdrop />
+                <div className="container mx-auto px-4 relative z-10">
                     <Link
                         href="/blog"
                         className="inline-flex items-center text-gray-400 hover:text-white mb-8 transition-colors"
@@ -103,7 +111,7 @@ export default async function ArticlePage({ params }: Props) {
                                 d="M10 19l-7-7m0 0l7-7m-7 7h18"
                             />
                         </svg>
-                        Back to Blog
+                        {t('backToBlog')}
                     </Link>
                     <div className="flex flex-wrap items-center gap-4 mb-6">
                         <span className="bg-primary/20 text-primary px-4 py-1.5 rounded-full text-sm font-semibold uppercase tracking-wider">
@@ -117,17 +125,20 @@ export default async function ArticlePage({ params }: Props) {
                             })}
                         </span>
                         <span className="text-gray-500">•</span>
-                        <span className="text-gray-400">By {article.author}</span>
+                        <span className="text-gray-400">{t('by')} {article.author}</span>
                     </div>
                     <h1 className="text-3xl md:text-5xl lg:text-6xl font-bold text-white mb-6 leading-tight max-w-4xl">
                         {article.title}
                     </h1>
                     {article.image && (
-                        <div className="mt-12 rounded-2xl overflow-hidden shadow-2xl bg-gray-800 aspect-21/9">
-                            <img
+                        <div className="relative mt-12 rounded-2xl overflow-hidden shadow-2xl bg-gray-800 aspect-21/9">
+                            <Image
                                 src={article.image}
                                 alt={article.title}
-                                className="w-full h-full object-cover"
+                                fill
+                                priority
+                                sizes="(min-width: 1024px) 960px, 100vw"
+                                className="object-cover"
                             />
                         </div>
                     )}
@@ -157,7 +168,7 @@ export default async function ArticlePage({ params }: Props) {
                                         year: 'numeric',
                                         month: 'short',
                                     }),
-                                    subtext: `By ${article.author}`,
+                                    subtext: `${t('by')} ${article.author}`,
                                 },
                                 {
                                     label: 'Architecture Fit',
@@ -173,7 +184,7 @@ export default async function ArticlePage({ params }: Props) {
 
                     <article className="prose prose-lg md:prose-xl prose-slate max-w-none">
                         <div
-                            dangerouslySetInnerHTML={{ __html: article.content }}
+                            dangerouslySetInnerHTML={{ __html: safeContent }}
                             className="[&>h2]:text-2xl [&>h2]:font-bold [&>h2]:text-gray-900 [&>h2]:mt-12 [&>h2]:mb-6
                          [&>h3]:text-xl [&>h3]:font-bold [&>h3]:text-gray-900 [&>h3]:mt-8 [&>h3]:mb-4
                          [&>p]:text-gray-600 [&>p]:leading-relaxed [&>p]:mb-6
@@ -185,7 +196,7 @@ export default async function ArticlePage({ params }: Props) {
                     {/* Share / Tags */}
                     <div className="mt-16 pt-8 border-t border-gray-100">
                         <h4 className="text-sm font-bold text-gray-900 uppercase tracking-wide mb-4">
-                            Tags
+                            {t('tags')}
                         </h4>
                         <div className="flex flex-wrap gap-2">
                             {article.tags.map((tag) => (

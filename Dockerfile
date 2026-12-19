@@ -34,9 +34,13 @@ RUN adduser --system --uid 1001 nextjs
 
 COPY --from=builder /app/public ./public
 
+# Articles (source of truth for blog). Mount a persistent volume on ARTICLES_DIR in production.
+COPY --from=builder /app/src/content/articles ./data/articles
+
 # Set the correct permission for prerender cache
 RUN mkdir .next
 RUN chown nextjs:nodejs .next
+RUN chown -R nextjs:nodejs ./data
 
 # Automatically leverage output traces to reduce image size
 # https://nextjs.org/docs/advanced-features/output-file-tracing
@@ -48,6 +52,7 @@ USER nextjs
 EXPOSE 3000
 
 ENV PORT 3000
+ENV ARTICLES_DIR /app/data/articles
 
 # server.js is created by next build from the standalone output
 # https://nextjs.org/docs/pages/api-reference/next-config-js/output

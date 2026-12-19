@@ -130,8 +130,14 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
         if (fs.existsSync(msgPath)) {
             try {
                 const msgs = JSON.parse(fs.readFileSync(msgPath, 'utf-8'));
-                const solutionItems = msgs?.Solutions?.items || {};
-                for (const [slug, item] of Object.entries<any>(solutionItems)) {
+                const solutionItems = (msgs?.Solutions?.items || {}) as Record<string, {
+                    title?: string;
+                    desc?: string;
+                    full_desc?: string;
+                    benefit?: string;
+                    features?: string[];
+                }>;
+                for (const [slug, item] of Object.entries(solutionItems)) {
                     const geoEntry = GEO_SOLUTIONS[slug]?.[locale] || GEO_SOLUTIONS[slug]?.['en'] || null;
                     const geoVerdict = geoEntry?.verdict || '';
                     const geoMetrics = (geoEntry?.metrics || []).map((m) => `${m.label}: ${m.value} (${m.subtext || ''})`).join(' ');
@@ -152,7 +158,7 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
                         )
                     );
                 }
-            } catch (e) {
+            } catch {
                 // Ignore parse errors
             }
         }
@@ -164,10 +170,18 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
         if (fs.existsSync(msgPath)) {
             try {
                 const msgs = JSON.parse(fs.readFileSync(msgPath, 'utf-8'));
-                const caseItems = msgs?.Cases?.items || {};
-                for (const [slug, item] of Object.entries<any>(caseItems)) {
+                const caseItems = (msgs?.Cases?.items || {}) as Record<string, {
+                    title?: string;
+                    client?: string;
+                    category?: string;
+                    challenge?: string;
+                    solution?: string;
+                    features?: string[];
+                    results?: Array<{ label: string; value: string; desc: string }>;
+                }>;
+                for (const [slug, item] of Object.entries(caseItems)) {
                     const resultsText = (item.results || [])
-                        .map((r: any) => `${r.label}: ${r.value} (${r.desc})`)
+                        .map((r) => `${r.label}: ${r.value} (${r.desc})`)
                         .join(' ');
                     const corpus = `"${item.solution}" Client: ${item.client}. Industry: ${item.category}. Challenge: "${item.challenge}". Solution: ${item.solution}. Measured Results: ${resultsText}. Features: ${(item.features || []).join(' ')}. Benchmarked under live enterprise deployment standards.`;
                     scores.push(
@@ -183,7 +197,7 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
                         )
                     );
                 }
-            } catch (e) {
+            } catch {
                 // Ignore parse errors
             }
         }
@@ -211,7 +225,7 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
                             true
                         )
                     );
-                } catch (e) {
+                } catch {
                     // Ignore corrupted files
                 }
             }

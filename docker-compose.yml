@@ -3,13 +3,21 @@ services:
     build:
       context: .
       dockerfile: Dockerfile
-    # ports:
-    #   - "3000:3000"
+    env_file:
+      - .env
     environment:
-      - DATABASE_URL=postgresql://aiow:EZH3HPYzy3QNGTEz@156.238.249.149:5432/aiow?schema=public
-      - ADMIN_USERNAME=admin
-      - ADMIN_PASSWORD=wisdomitc2025
-      - SECRET_KEY=dev-secret-key-change-in-production
+      - NODE_ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - ADMIN_USERNAME=${ADMIN_USERNAME}
+      - ADMIN_PASSWORD=${ADMIN_PASSWORD}
+      - SECRET_KEY=${SECRET_KEY}
+      - CHAT_SERVICE_URL=${CHAT_SERVICE_URL:-}
+      - CONSULTATION_WEBHOOK_URL=${CONSULTATION_WEBHOOK_URL:-}
+      - TURNSTILE_SECRET_KEY=${TURNSTILE_SECRET_KEY:-}
+      - NEXT_PUBLIC_TURNSTILE_SITE_KEY=${NEXT_PUBLIC_TURNSTILE_SITE_KEY:-}
+      - NEXT_PUBLIC_ENABLE_ADS=${NEXT_PUBLIC_ENABLE_ADS:-false}
+    volumes:
+      - articles-data:/app/data/articles
     restart: unless-stopped
     networks:
       - wisdomitc-network
@@ -49,14 +57,9 @@ services:
         max-size: "10m"
         max-file: "3"
 
-# 移除了redis服务定义，因为我们现在使用外部Redis
-
-volumes:
-  # 使用Docker命名卷
-  consultations-data:
-  logs-data:
-
-
 networks:
   wisdomitc-network:
     driver: bridge
+
+volumes:
+  articles-data:

@@ -2,8 +2,14 @@
 
 import fs from 'fs';
 import path from 'path';
-import { cookies } from 'next/headers';
 import { revalidatePath } from 'next/cache';
+import { verifyAdminAuth } from '@/lib/auth';
+import { getArticlesDirectory } from '@/lib/articles';
+import { sanitizeArticleHtml } from '@/lib/sanitize';
+
+function sanitizeSlug(slug: string): string {
+    return slug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+}
 
 export interface AdminArticleItem {
     id: string;
@@ -24,14 +30,7 @@ export interface AdminArticleItem {
     };
 }
 
-async function verifyAdminAuth(): Promise<boolean> {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-    return session?.value === 'authenticated';
-}
-
-const getArticlesDir = (locale: string) =>
-    path.join(process.cwd(), 'src', 'content', 'articles', locale);
+const getArticlesDir = (locale: string) => getArticlesDirectory(locale);
 
 export async function getAdminArticlesAction(locale: string = 'en'): Promise<{
     success: boolean;
@@ -82,8 +81,9 @@ export async function getAdminArticlesAction(locale: string = 'en'): Promise<{
         articles.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
         return { success: true, data: articles };
-    } catch (e: any) {
-        return { success: false, error: e.message || 'Failed to load articles.' };
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Failed to load articles.';
+        return { success: false, error: message };
     }
 }
 
@@ -116,7 +116,10 @@ export async function saveAdminArticleAction(
             fs.mkdirSync(dir, { recursive: true });
         }
 
-        const safeSlug = article.slug.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '-');
+        const safeSlug = sanitizeSlug(article.slug);
+        if (!safeSlug) {
+            return { success: false, error: 'Invalid slug.' };
+        }
         const filePath = path.join(dir, `${safeSlug}.json`);
 
         const payload = {
@@ -124,7 +127,7 @@ export async function saveAdminArticleAction(
             title: article.title.trim(),
             slug: safeSlug,
             description: article.description.trim(),
-            content: article.content,
+            content: sanitizeArticleHtml(article.content),
             author: article.author.trim() || 'WSAI Team',
             date: article.date || new Date().toISOString(),
             tags: article.tags || [],
@@ -140,8 +143,9 @@ export async function saveAdminArticleAction(
         revalidatePath(`/llms-full.txt`);
 
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || 'Failed to save article.' };
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Failed to save article.';
+        return { success: false, error: message };
     }
 }
 
@@ -155,8 +159,12 @@ export async function deleteAdminArticleAction(
     }
 
     try {
+        const safeSlug = sanitizeSlug(slug);
+        if (!safeSlug) {
+            return { success: false, error: 'Invalid slug.' };
+        }
         const dir = getArticlesDir(locale);
-        const filePath = path.join(dir, `${slug}.json`);
+        const filePath = path.join(dir, `${safeSlug}.json`);
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
         }
@@ -165,7 +173,8 @@ export async function deleteAdminArticleAction(
         revalidatePath(`/llms.txt`);
 
         return { success: true };
-    } catch (e: any) {
-        return { success: false, error: e.message || 'Failed to delete article.' };
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Failed to delete article.';
+        return { success: false, error: message };
     }
 }

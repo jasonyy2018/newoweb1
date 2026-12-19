@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 declare global {
     interface Window {
-        adsbygoogle: any[];
+        adsbygoogle: Record<string, unknown>[];
     }
 }
 
@@ -113,8 +113,11 @@ export default function AdSlot({
         auto: 'w-full py-4'
     };
 
-    // 获取 slot ID
+    // 获取 slot ID；未配置具体 slot 且未显式开启全局自动广告时不占位渲染，避免页面出现空白高度
     const adSlotId = AD_SLOT_IDS[slotId] || AD_SLOT_IDS['default'];
+    if (!adSlotId && process.env.NEXT_PUBLIC_ENABLE_ADS !== 'true') {
+        return null;
+    }
 
     return (
         <div

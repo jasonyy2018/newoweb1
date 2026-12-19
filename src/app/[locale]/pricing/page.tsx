@@ -1,14 +1,30 @@
 import { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
-import { Link } from '@/i18n/routing';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Pricing | Pencil Pen Importer — WSAI',
-    description: 'Explore pricing plans for the Pencil Pen Importer Figma plugin. Import .pen files into Figma with full layer, style, and layout preservation.',
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Pricing' });
+    return buildPageMetadata({
+        locale,
+        path: '/pricing',
+        title: t('title'),
+        description: t('subtitle'),
+    });
+}
 
-export default function PricingPage() {
-    const t = useTranslations('Pricing');
+export default async function PricingPage({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}) {
+    const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations({ locale, namespace: 'Pricing' });
 
     return (
         <div className="min-h-screen bg-white">

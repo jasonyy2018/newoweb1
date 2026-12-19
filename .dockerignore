@@ -43,4 +43,8 @@ Thumbs.db
 *.log
 logs/
 reports/
+screenshots/
+scripts/
+about_page_output.txt
+broken_slugs.json
 *.tsbuildinfo

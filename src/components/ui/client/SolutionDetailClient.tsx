@@ -1,14 +1,14 @@
-'use client';
-
-import { motion } from 'framer-motion';
-import { useTranslations } from 'next-intl';
-import Link from 'next/link';
+import Image from 'next/image';
+import { getTranslations } from 'next-intl/server';
 import { CheckCircle2, ArrowRight } from 'lucide-react';
+import { Link } from '@/i18n/routing';
 import { AdBanner } from '@/components/ads';
 import GeoExecutiveVerdict from '@/components/geo/GeoExecutiveVerdict';
+import Reveal from '@/components/ui/Reveal';
+import HeroBackdrop from '@/components/ui/HeroBackdrop';
 import type { GeoSolutionEntry } from '@/lib/geo/geoData';
 
-export default function SolutionDetailClient({
+export default async function SolutionDetailClient({
     solution,
     geo,
     locale = 'en',
@@ -24,21 +24,17 @@ export default function SolutionDetailClient({
     geo?: GeoSolutionEntry | null;
     locale?: string;
 }) {
-    const t = useTranslations('Solutions');
-    const tCommon = useTranslations('Common');
+    const t = await getTranslations({ locale, namespace: 'Solutions' });
+    const tCommon = await getTranslations({ locale, namespace: 'Common' });
 
     return (
-        <main className="min-h-screen">
+        <div className="min-h-screen">
             {/* Hero Section */}
-            <section className="bg-dark pt-32 pb-24 relative overflow-hidden">
-                <div className="absolute top-0 right-0 w-1/2 h-full bg-primary/5 blur-[120px] rounded-full -mr-20 -mt-20"></div>
+            <section className="bg-[#0d0d0e] pt-32 pb-24 relative overflow-hidden">
+                <HeroBackdrop />
                 <div className="container mx-auto px-4 relative z-10">
                     <div className="grid lg:grid-cols-2 gap-12 items-center">
-                        <motion.div
-                            initial={{ opacity: 0, x: -20 }}
-                            animate={{ opacity: 1, x: 0 }}
-                            className="max-w-3xl"
-                        >
+                        <div className="animate-fade-up max-w-3xl">
                             <Link
                                 href="/solutions"
                                 className="text-primary font-medium mb-6 flex items-center hover:underline"
@@ -46,23 +42,22 @@ export default function SolutionDetailClient({
                                 ← {tCommon('solutions')}
                             </Link>
                             <h1 className="text-4xl md:text-6xl font-bold text-white mb-6 leading-tight">
-                                {solution.title}
+                                <span className="text-gradient-primary">{solution.title}</span>
                             </h1>
                             <p className="text-xl text-gray-300 leading-relaxed">
                                 {solution.desc}
                             </p>
-                        </motion.div>
-                        <motion.div
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            className="relative rounded-3xl overflow-hidden shadow-2xl aspect-4/3 border border-white/10"
-                        >
-                            <img
+                        </div>
+                        <div className="animate-fade-up relative rounded-3xl overflow-hidden shadow-2xl aspect-4/3 border border-white/10 bg-white/5 [animation-delay:120ms]">
+                            <Image
                                 src={solution.image}
                                 alt={solution.title}
-                                className="w-full h-full object-cover"
+                                fill
+                                sizes="(min-width: 1024px) 50vw, 100vw"
+                                priority
+                                className="object-cover"
                             />
-                        </motion.div>
+                        </div>
                     </div>
                 </div>
             </section>
@@ -85,11 +80,7 @@ export default function SolutionDetailClient({
             <section className="py-24 bg-white">
                 <div className="container mx-auto px-4">
                     <div className="grid md:grid-cols-2 gap-16 items-center">
-                        <motion.div
-                            initial={{ opacity: 0, x: -20 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
-                        >
+                        <Reveal direction="left">
                             <h2 className="text-3xl font-bold text-dark mb-8">{tCommon('cases_title')}</h2>
                             <div className="grid grid-cols-1 gap-6">
                                 {solution.features && solution.features.map((feature: string, index: number) => (
@@ -101,27 +92,28 @@ export default function SolutionDetailClient({
                                     </div>
                                 ))}
                             </div>
-                        </motion.div>
-                        <motion.div
-                            initial={{ opacity: 0, x: 20 }}
-                            whileInView={{ opacity: 1, x: 0 }}
-                            viewport={{ once: true }}
+                        </Reveal>
+                        <Reveal
+                            direction="right"
                             className="bg-dark p-12 rounded-3xl text-white relative overflow-hidden"
                         >
                             <div className="absolute top-0 right-0 p-8 opacity-10">
                                 <ArrowRight size={120} />
                             </div>
                             <div className="relative z-10">
-                                <div className="text-primary font-bold mb-4">Highlight Benefit</div>
+                                <div className="text-primary font-bold mb-4">{t('highlight_benefit')}</div>
                                 <h3 className="text-3xl font-bold mb-6">{solution.benefit}</h3>
                                 <p className="text-gray-400 mb-8 leading-relaxed">
                                     {solution.desc}
                                 </p>
-                                <button className="bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary/90 transition-all">
+                                <Link
+                                    href="/contact"
+                                    className="inline-block bg-primary text-white px-8 py-3 rounded-full font-bold hover:bg-primary/90 transition-all"
+                                >
                                     {tCommon('consult')}
-                                </button>
+                                </Link>
                             </div>
-                        </motion.div>
+                        </Reveal>
                     </div>
                 </div>
             </section>
@@ -144,6 +136,6 @@ export default function SolutionDetailClient({
                     </Link>
                 </div>
             </section>
-        </main>
+        </div>
     );
 }

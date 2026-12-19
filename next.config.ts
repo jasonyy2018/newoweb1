@@ -3,6 +3,36 @@ import type { NextConfig } from 'next';
 
 const withNextIntl = createNextIntlPlugin();
 
+const chatServiceUrl = (process.env.CHAT_SERVICE_URL || '').replace(/\/+$/, '');
+const isProd = process.env.NODE_ENV === 'production';
+
+const contentSecurityPolicy = [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isProd ? '' : " 'unsafe-eval'"} https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.googleadservices.com https://googleads.g.doubleclick.net https://matomo.wisdomitc.com https://challenges.cloudflare.com`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob: https://images.unsplash.com https://*.googlesyndication.com https://*.doubleclick.net https://pagead2.googlesyndication.com https://matomo.wisdomitc.com",
+    "font-src 'self' data:",
+    "connect-src 'self' https://matomo.wisdomitc.com https://pagead2.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://challenges.cloudflare.com",
+    "frame-src 'self' https://googleads.g.doubleclick.net https://*.googlesyndication.com https://ditu.amap.com https://challenges.cloudflare.com",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "object-src 'none'",
+    ...(isProd ? ['upgrade-insecure-requests'] : []),
+].join('; ');
+
+const securityHeaders = [
+    { key: 'X-Content-Type-Options', value: 'nosniff' },
+    { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
+    { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+    { key: 'Permissions-Policy', value: 'camera=(), microphone=(self), geolocation=()' },
+    { key: 'Content-Security-Policy', value: contentSecurityPolicy },
+    { key: 'Cross-Origin-Opener-Policy', value: 'same-origin-allow-popups' },
+    ...(isProd
+        ? [{ key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' }]
+        : []),
+];
+
 const nextConfig: NextConfig = {
     output: 'standalone',
 
@@ -14,14 +44,21 @@ const nextConfig: NextConfig = {
     images: {
         formats: ['image/avif', 'image/webp'],
         minimumCacheTTL: 60 * 60 * 24, // 24小时缓存
+        remotePatterns: [
+            {
+                protocol: 'https',
+                hostname: 'images.unsplash.com',
+            },
+        ],
     },
 
-    // 反向代理 AI 客服服务，彻底解决线上 HTTPS 域名下 iframe 混合内容 (Mixed Content) 拦截问题
+    // 反向代理 AI 客服服务（仅当配置了 CHAT_SERVICE_URL 时启用）
     async rewrites() {
+        if (!chatServiceUrl) return [];
         return [
             {
                 source: '/chat/:path*',
-                destination: 'http://156.238.249.149:8082/chat/:path*',
+                destination: `${chatServiceUrl}/chat/:path*`,
             },
         ];
     },
@@ -31,20 +68,7 @@ const nextConfig: NextConfig = {
         return [
             {
                 source: '/(.*)',
-                headers: [
-                    {
-                        key: 'X-Content-Type-Options',
-                        value: 'nosniff',
-                    },
-                    {
-                        key: 'X-Frame-Options',
-                        value: 'SAMEORIGIN',
-                    },
-                    {
-                        key: 'X-XSS-Protection',
-                        value: '1; mode=block',
-                    },
-                ],
+                headers: securityHeaders,
             },
         ];
     },

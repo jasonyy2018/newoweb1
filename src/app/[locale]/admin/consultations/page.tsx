@@ -1,5 +1,4 @@
-import { cookies } from 'next/headers';
-import { redirect } from '@/i18n/routing';
+import { requireAdminAuth } from '@/lib/auth';
 import prisma from '@/lib/prisma/client';
 import { updateConsultationStatus, deleteConsultation } from '@/app/actions/consultation';
 import { Mail, Phone, Building2, Calendar, MessageSquare, CheckCircle, Trash2, Clock, Users, PlusCircle } from 'lucide-react';
@@ -24,12 +23,7 @@ export default async function AdminConsultationsPage({
     params: Promise<{ locale: string }>;
 }) {
     const { locale } = await params;
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-
-    if (!session || session.value !== 'authenticated') {
-        redirect({ href: '/admin/login', locale });
-    }
+    await requireAdminAuth(locale);
 
     // 获取所有咨询记录
     const consultations = await prisma.consultation.findMany({

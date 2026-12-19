@@ -1,13 +1,7 @@
 'use server';
 
-import { cookies } from 'next/headers';
+import { verifyAdminAuth } from '@/lib/auth';
 import { runEnterpriseGeoAudit, GeoAuditReport } from '@/lib/geo/geoOptimizer';
-
-async function verifyAdminAuth(): Promise<boolean> {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-    return session?.value === 'authenticated';
-}
 
 export async function getGeoAuditReportAction(): Promise<{
     success: boolean;
@@ -22,7 +16,8 @@ export async function getGeoAuditReportAction(): Promise<{
     try {
         const report = await runEnterpriseGeoAudit();
         return { success: true, data: report };
-    } catch (e: any) {
-        return { success: false, error: e.message || 'Failed to run GEO audit.' };
+    } catch (e: unknown) {
+        const message = e instanceof Error ? e.message : 'Failed to run GEO audit.';
+        return { success: false, error: message };
     }
 }

@@ -1,16 +1,19 @@
+import HeroBackdrop from '@/components/ui/HeroBackdrop';
+
 export default function PageHeader({ title, description }: { title: string; description?: string }) {
     return (
-        <section className="pt-32 pb-16 bg-linear-to-br from-dark to-primary/80 text-white">
-            <div className="container mx-auto px-4 text-center">
-                <h1 className="text-4xl md:text-5xl font-bold mb-6 animate-fade-in">
-                    {title}
+        <section className="relative pt-32 pb-16 bg-[#0d0d0e] text-white overflow-hidden">
+            <HeroBackdrop />
+            <div className="container mx-auto px-4 text-center relative z-10">
+                <h1 className="animate-fade-up text-4xl md:text-5xl font-bold mb-6">
+                    <span className="text-gradient-primary">{title}</span>
                 </h1>
                 {description && (
-                    <p className="text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed">
+                    <p className="animate-fade-up text-xl text-gray-300 max-w-2xl mx-auto leading-relaxed [animation-delay:100ms]">
                         {description}
                     </p>
                 )}
-                <div className="w-20 h-1 bg-primary mx-auto mt-8"></div>
+                <div className="w-20 h-1 bg-gradient-to-r from-primary to-amber-400 mx-auto mt-8 rounded-full glow-primary" />
             </div>
         </section>
     );

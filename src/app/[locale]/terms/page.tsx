@@ -1,13 +1,30 @@
 import { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Terms of Service | WSAI',
-    description: 'Read the terms and conditions for using WSAI services and website. Understand your rights and obligations as a user.',
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Terms' });
+    return buildPageMetadata({
+        locale,
+        path: '/terms',
+        title: t('title'),
+        description: t('metaDescription'),
+    });
+}
 
-export default function TermsPage() {
-    const t = useTranslations('Terms');
+export default async function TermsPage({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}) {
+    const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations({ locale, namespace: 'Terms' });
 
     return (
         <div className="pt-32 pb-24 bg-white min-h-screen">

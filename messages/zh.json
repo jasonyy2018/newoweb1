@@ -21,7 +21,11 @@
         "core_tech": "核心功能与技术",
         "privacy": "隐私政策",
         "terms": "服务条款",
-        "allRightsReserved": "版权所有。"
+        "allRightsReserved": "版权所有。",
+        "skip_to_content": "跳到主要内容",
+        "error_title": "页面出现了一点问题",
+        "error_description": "加载内容时发生错误，请稍后重试。",
+        "error_retry": "重试"
     },
     "Index": {
         "hero_title": "人工智能驱动 企业数字化转型",
@@ -58,7 +62,39 @@
         "error_submit": "提交失败，请稍后再试。",
         "response_24h": "24小时内极速响应",
         "secure_data": "隐私数据安全加密",
-        "free_tech_plan": "免费初步技术方案"
+        "free_tech_plan": "免费初步技术方案",
+        "support_title": "技术支持",
+        "sales_title": "商务合作",
+        "general_title": "综合咨询",
+        "service": "服务类型",
+        "service_placeholder": "请选择服务类型",
+        "service_options": [
+            {
+                "value": "ai-solutions",
+                "label": "AI 解决方案"
+            },
+            {
+                "value": "iot-integration",
+                "label": "IoT 系统集成"
+            },
+            {
+                "value": "custom-software",
+                "label": "定制软件开发"
+            },
+            {
+                "value": "consulting",
+                "label": "技术咨询"
+            },
+            {
+                "value": "other",
+                "label": "其他"
+            }
+        ],
+        "privacy_consent": "我已阅读并同意",
+        "privacy_policy": "隐私政策",
+        "error_rate_limit": "提交过于频繁，请稍后再试。",
+        "error_privacy": "请先同意隐私政策。",
+        "error_captcha": "安全验证失败，请重试。"
     },
     "Solutions": {
         "solutions_subtitle": "我们提供专业、定制化的人工智能解决方案，帮助企业解决核心业务挑战，实现数字化转型",
@@ -139,7 +175,8 @@
                     "全生命周期管理"
                 ]
             }
-        }
+        },
+        "highlight_benefit": "核心优势"
     },
     "Cases": {
         "hero_desc": "通过我们的 AI 解决方案，助力不同行业的客户实现跨越式增长。",
@@ -653,7 +690,8 @@
                 "addressLabel": "公司地址",
                 "address": "上海市静安区共和新路4718弄10号1楼"
             }
-        }
+        },
+        "metaDescription": "了解 WSAI 如何收集、使用和保护您的个人信息，包括数据实践、Cookie 使用与您的权利。"
     },
     "Terms": {
         "title": "服务条款",
@@ -737,7 +775,8 @@
                 "addressLabel": "公司地址",
                 "address": "上海市静安区共和新路4718弄10号1楼"
             }
-        }
+        },
+        "metaDescription": "阅读使用 WSAI 服务与网站的服务条款，了解您作为用户的权利与义务。"
     },
     "Pricing": {
         "title": "Pencil Pen Importer",
@@ -866,7 +905,8 @@
                 "addressLabel": "地址",
                 "address": "上海市静安区共和新路4718弄10号1楼"
             }
-        }
+        },
+        "metaDescription": "了解 WSAI 产品与服务的退款政策，包括资格、流程与时限。"
     },
     "About": {
         "hero_title": "关于我们",
@@ -956,5 +996,146 @@
         "cta_title": "准备与我们合作？",
         "cta_desc": "无论您是首次探索AI，还是希望扩展现有的AI计划，我们都期待与您交流。",
         "cta_button": "联系我们"
+    },
+    "HomeEnhancements": {
+        "hero_badge": "ISO/IEC 25010 企业级 AI 工程交付",
+        "hero_title_line1": "让企业级 AI 真正落地",
+        "hero_title_line2": "转化为可量化的业务增长",
+        "hero_subtitle": "面向制造、能源、金融与零售企业，提供从私有化大模型、机器视觉质检到实时数据中台的全栈工程交付。",
+        "hero_primary_cta": "预约技术架构评估",
+        "hero_secondary_cta": "查看行业方案",
+        "hero_panel_title": "生产环境实测基准",
+        "hero_panel_status": "99.95% SLA 在线运行",
+        "hero_metrics": [
+            {
+                "value": "< 48 ms",
+                "label": "实时数仓与推理响应延迟",
+                "detail": "高并发生产集群"
+            },
+            {
+                "value": "99.7%",
+                "label": "工业视觉缺陷检出准确率",
+                "detail": "替代传统人工抽检"
+            },
+            {
+                "value": "78.4%",
+                "label": "关键设备非计划停机降幅",
+                "detail": "预测性维护系统实测"
+            },
+            {
+                "value": "14 天",
+                "label": "标准 PoC 原型验证交付周期",
+                "detail": "支持私有云与本地部署"
+            }
+        ],
+        "tagline_text": "算法只是起点 真正决定价值的是在复杂业务现场稳定运行十万小时的工程能力",
+        "process_eyebrow": "交付方法论",
+        "process_title": "三步完成企业 AI 从验证到规模化上线",
+        "process_subtitle": "拒绝停留在演示阶段的概念模型，每一步均以可验证的业务指标为验收标准。",
+        "process_steps": [
+            {
+                "step": "01",
+                "title": "业务诊断与数据治理",
+                "desc": "深入产线与业务系统梳理高价值场景，完成异构数据清洗、标注规范建立与安全边界评估。",
+                "deliverable": "交付物：ROI 评估报告与技术架构蓝图"
+            },
+            {
+                "step": "02",
+                "title": "模型工程与系统集成",
+                "desc": "基于行业数据微调专有模型或视觉算法，通过标准 API 无缝对接现有 ERP、MES 与工控系统。",
+                "deliverable": "交付物：私有化推理服务与业务联调接口"
+            },
+            {
+                "step": "03",
+                "title": "灰度投产与持续调优",
+                "desc": "完成全链路压测与人员培训后正式投产，建立数据回流闭环与自动化监控告警体系。",
+                "deliverable": "交付物：生产级 SLA 运维与季度模型迭代"
+            }
+        ],
+        "faq_eyebrow": "常见问题",
+        "faq_title": "关于部署、安全与投资回报的透明解答",
+        "faq_subtitle": "帮助技术与业务决策团队在启动前明确边界与预期。",
+        "faqs": [
+            {
+                "q": "企业核心数据是否需要上传至公有云？",
+                "a": "不需要。我们默认支持客户本地机房、专有云及混合云部署，所有训练数据、模型权重与推理日志均留存在企业内网安全边界内。"
+            },
+            {
+                "q": "从需求沟通到 PoC 验证上线需要多久？",
+                "a": "标准视觉质检或知识库问答场景通常在 14 个工作日内完成 PoC 验证；完整生产级系统集成视接口复杂度一般为 4 至 8 周。"
+            },
+            {
+                "q": "能否与我们现有的 ERP、MES 或 SCADA 系统对接？",
+                "a": "可以。我们的工程团队提供标准 REST/gRPC 接口及工业总线适配器，已稳定对接主流 SAP、用友、金蝶及各类自研业务系统。"
+            },
+            {
+                "q": "定制化模型的知识产权归属如何界定？",
+                "a": "基于客户业务数据微调的专有模型权重、业务规则库及定制开发代码，在项目验收后归客户独立享有，我们提供完整源码与文档交付。"
+            },
+            {
+                "q": "系统上线后的准确率下降或数据漂移如何保障？",
+                "a": "交付方案内置实时置信度监控与异常样本回流机制，当业务分布发生变化时自动触发预警并支持增量微调更新。"
+            },
+            {
+                "q": "如何评估项目的投入产出比（ROI）？",
+                "a": "在立项前我们会与您的业务团队共同设定可量化指标（如人工复检工时、停机损失或客服响应时长），并在 PoC 阶段先行验证。"
+            }
+        ],
+        "cta_title": "获取针对您业务场景的 AI 落地方案",
+        "cta_subtitle": "由资深架构师一对一评估数据基础与可行性，提供明确的时间表与预算范围。",
+        "cta_button": "预约免费架构咨询",
+        "cta_note": "24 小时内响应 · 支持签署双向 NDA 保密协议 · 无隐性绑定费用"
+    },
+    "Consent": {
+        "text": "我们使用 Cookie 与本地存储来分析网站流量（Matomo）并在获得同意后展示广告（Google AdSense），以便持续改进服务。",
+        "accept": "同意",
+        "decline": "仅必要",
+        "privacy": "隐私政策",
+        "manage": "Cookie 设置"
+    },
+    "Blog": {
+        "title": "博客",
+        "subtitle": "来自我们技术团队的最新洞察、教程与指南。",
+        "metaTitle": "技术博客",
+        "metaDescription": "探索我们关于 Web 开发、设计与人工智能的最新博客文章。",
+        "readPost": "阅读全文",
+        "backToBlog": "返回博客",
+        "by": "作者",
+        "tags": "标签",
+        "notFoundTitle": "文章未找到"
+    },
+    "NotFound": {
+        "eyebrow": "Error 404",
+        "title": "页面未找到",
+        "description": "您访问的链接可能已失效或地址有误，您可以返回首页或查看我们的 AI 解决方案。",
+        "backHome": "返回首页",
+        "browseSolutions": "浏览解决方案"
+    },
+    "Chat": {
+        "brand": "葳澄简小助理",
+        "subtitle": "WSAI 企业级生成式智能问答",
+        "online": "在线",
+        "tipTitle": "葳澄 AI 智能小助手",
+        "tipText": "您好！我是您的专属 AI 客服，点击即可咨询解决方案与技术细节。",
+        "tipClose": "关闭提示",
+        "dockLabel": "AI客服",
+        "dockTitle": "点击唤出 AI 智能客服",
+        "dockAria": "唤出 AI 智能客服",
+        "loading": "正在接入 葳澄简小助理...",
+        "timeout": "客服加载耗时较长，可能正在初始化服务或网络受限",
+        "reconnect": "重新连接",
+        "openNewWindow": "新窗口打开",
+        "reloadTitle": "刷新对话",
+        "expandTitle": "最大化",
+        "restoreTitle": "还原窗口",
+        "hideTitle": "隐藏至侧边栏（随时可唤出）",
+        "minimizeTitle": "最小化为悬浮球",
+        "iframeTitle": "葳澄 AI 智能客服",
+        "openAria": "打开 AI 客服",
+        "closeAria": "收起 AI 客服",
+        "openText": "AI 智能客服",
+        "closeText": "收起客服",
+        "hideAria": "隐藏至侧边栏",
+        "hideFloatingTitle": "隐藏至侧边栏（随时可从右侧唤出）"
     }
 }

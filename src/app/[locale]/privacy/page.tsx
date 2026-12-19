@@ -1,13 +1,30 @@
 import { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Privacy Policy | WSAI',
-    description: 'Learn how WSAI collects, uses, and protects your personal information. Our privacy policy details our data practices, cookie usage, and your rights.',
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Privacy' });
+    return buildPageMetadata({
+        locale,
+        path: '/privacy',
+        title: t('title'),
+        description: t('metaDescription'),
+    });
+}
 
-export default function PrivacyPage() {
-    const t = useTranslations('Privacy');
+export default async function PrivacyPage({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}) {
+    const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations({ locale, namespace: 'Privacy' });
 
     return (
         <div className="pt-32 pb-24 bg-white min-h-screen">

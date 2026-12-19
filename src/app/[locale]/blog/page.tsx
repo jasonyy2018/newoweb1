@@ -1,11 +1,25 @@
+import type { Metadata } from 'next';
+import Image from 'next/image';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
 import { getAllArticles } from '@/lib/articles';
 import { Link } from '@/i18n/routing';
-import { Metadata } from 'next';
+import { buildPageMetadata } from '@/lib/seo';
+import HeroBackdrop from '@/components/ui/HeroBackdrop';
 
-export const metadata: Metadata = {
-    title: 'Blog | Tech Insights',
-    description: 'Explore our latest blog posts on web development, design, and technology.',
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Blog' });
+    return buildPageMetadata({
+        locale,
+        path: '/blog',
+        title: t('metaTitle'),
+        description: t('metaDescription'),
+    });
+}
 
 export default async function ArticlesPage({
     params,
@@ -13,17 +27,20 @@ export default async function ArticlesPage({
     params: Promise<{ locale: string }>;
 }) {
     const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations({ locale, namespace: 'Blog' });
     const articles = getAllArticles(locale);
 
     return (
         <div className="bg-white min-h-screen">
-            <div className="bg-dark pt-40 pb-20">
-                <div className="container mx-auto px-4">
+            <div className="bg-[#0d0d0e] pt-40 pb-20 relative overflow-hidden">
+                <HeroBackdrop />
+                <div className="container mx-auto px-4 relative z-10">
                     <h1 className="text-4xl md:text-6xl font-bold text-white mb-6">
-                        Blog
+                        <span className="text-gradient-primary">{t('title')}</span>
                     </h1>
                     <p className="text-xl text-gray-400 max-w-2xl">
-                        Latest insights, tutorials, and guides from our tech team.
+                        {t('subtitle')}
                     </p>
                 </div>
             </div>
@@ -37,11 +54,13 @@ export default async function ArticlesPage({
                             className="group block bg-white border border-gray-100 rounded-2xl overflow-hidden shadow-sm hover:shadow-xl transition-all duration-300 transform hover:-translate-y-1"
                         >
                             {article.image && (
-                                <div className="aspect-video overflow-hidden bg-gray-100">
-                                    <img
+                                <div className="relative aspect-video overflow-hidden bg-gray-100">
+                                    <Image
                                         src={article.image}
                                         alt={article.title}
-                                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                                        fill
+                                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw"
+                                        className="object-cover group-hover:scale-105 transition-transform duration-500"
                                     />
                                 </div>
                             )}
@@ -61,7 +80,7 @@ export default async function ArticlesPage({
                                     {article.description}
                                 </p>
                                 <div className="flex items-center text-primary font-semibold">
-                                    Read Post
+                                    {t('readPost')}
                                     <svg
                                         className="w-4 h-4 ml-2 transform group-hover:translate-x-1 transition-transform"
                                         fill="none"

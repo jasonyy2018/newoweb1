@@ -4,8 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import https from 'https';
 import http from 'http';
-import { cookies } from 'next/headers';
-import { revalidatePath } from 'next/cache';
+import { verifyAdminAuth } from '@/lib/auth';
 
 export interface ImageHealthItem {
     url: string;
@@ -13,12 +12,6 @@ export interface ImageHealthItem {
     isOk: boolean;
     sources: string[];
     category: 'solution' | 'case' | 'blog' | 'static';
-}
-
-async function verifyAdminAuth(): Promise<boolean> {
-    const cookieStore = await cookies();
-    const session = cookieStore.get('admin_session');
-    return session?.value === 'authenticated';
 }
 
 async function checkSingleUrl(url: string): Promise<{ ok: boolean; status: number | string }> {
@@ -50,8 +43,8 @@ async function checkSingleUrl(url: string): Promise<{ ok: boolean; status: numbe
                 resolve({ ok: false, status: 'TIMEOUT' });
             });
             req.end();
-        } catch (e: any) {
-            resolve({ ok: false, status: e.message });
+        } catch (e: unknown) {
+            resolve({ ok: false, status: e instanceof Error ? e.message : 'ERROR' });
         }
     });
 }
@@ -109,7 +102,9 @@ export async function auditImagesAction(): Promise<{
                 if (article.image) {
                     registerUrl(article.image, `Blog: ${article.slug}`, 'blog');
                 }
-            } catch (e) {}
+            } catch {
+                // Skip malformed article JSON
+            }
         }
     }
 
@@ -117,23 +112,34 @@ export async function auditImagesAction(): Promise<{
     registerUrl('/logo.png', 'Header / Footer Logo', 'static');
     registerUrl('/favicon.png', 'Site Favicon', 'static');
 
-    // Run batch health checks
+    // Run batch health checks with bounded concurrency
+    const entries = Array.from(urlMap.entries());
     const items: ImageHealthItem[] = [];
     let healthyCount = 0;
     let brokenCount = 0;
+    const BATCH_SIZE = 8;
 
-    for (const [url, meta] of urlMap.entries()) {
-        const res = await checkSingleUrl(url);
-        if (res.ok) healthyCount++;
-        else brokenCount++;
+    for (let i = 0; i < entries.length; i += BATCH_SIZE) {
+        const batch = entries.slice(i, i + BATCH_SIZE);
+        const results = await Promise.all(
+            batch.map(async ([url, meta]) => {
+                const res = await checkSingleUrl(url);
+                return { url, meta, res };
+            })
+        );
 
-        items.push({
-            url,
-            status: res.status,
-            isOk: res.ok,
-            sources: meta.sources,
-            category: meta.category,
-        });
+        for (const { url, meta, res } of results) {
+            if (res.ok) healthyCount++;
+            else brokenCount++;
+
+            items.push({
+                url,
+                status: res.status,
+                isOk: res.ok,
+                sources: meta.sources,
+                category: meta.category,
+            });
+        }
     }
 
     return {

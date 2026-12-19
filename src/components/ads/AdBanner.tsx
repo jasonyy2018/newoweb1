@@ -15,6 +15,11 @@ interface AdBannerProps {
  * 优化：固定最小高度减少 CLS
  */
 export default function AdBanner({ position, className = '' }: AdBannerProps) {
+    // Don't reserve space or show the label when ads are disabled.
+    if (process.env.NEXT_PUBLIC_ENABLE_ADS !== 'true') {
+        return null;
+    }
+
     // 根据位置确定广告格式
     const getFormat = () => {
         switch (position) {

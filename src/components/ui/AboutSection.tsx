@@ -3,7 +3,6 @@ import Image from 'next/image';
 
 export default function AboutSection() {
     const t = useTranslations('Index');
-    const tCommon = useTranslations('Common');
 
     const stats = [
         { label: t('stats.cases'), value: '50+' },
@@ -25,11 +24,13 @@ export default function AboutSection() {
 
                 <div className="grid md:grid-cols-2 gap-16 items-center">
                     <div className="relative">
-                        <div className="aspect-video bg-gray-100 rounded-2xl overflow-hidden shadow-2xl">
-                            <img
+                        <div className="relative aspect-video bg-gray-100 rounded-2xl overflow-hidden shadow-2xl">
+                            <Image
                                 src="https://images.unsplash.com/photo-1485827404703-89b55fcc595e?auto=format&fit=crop&q=80&w=800"
                                 alt="AI Technology"
-                                className="w-full h-full object-cover"
+                                fill
+                                sizes="(min-width: 768px) 50vw, 100vw"
+                                className="object-cover"
                             />
                         </div>
                         <div className="absolute -bottom-6 -right-6 bg-primary text-white p-6 rounded-2xl shadow-xl hidden md:block">

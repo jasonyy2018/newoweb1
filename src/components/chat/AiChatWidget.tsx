@@ -2,13 +2,14 @@
 
 import React, { useState, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 import { Bot, X, MessageSquare, RotateCw, Maximize2, Minimize2, Sparkles, ChevronLeft, EyeOff } from 'lucide-react';
 
 const CHAT_IFRAME_URL = '/chat/dfacb5320257c918?mode=embed';
-const FALLBACK_DIRECT_URL = 'http://156.238.249.149:8082/chat/dfacb5320257c918?mode=embed';
 
 export default function AiChatWidget() {
     const pathname = usePathname();
+    const t = useTranslations('Chat');
     const [isOpen, setIsOpen] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const [isDocked, setIsDocked] = useState(false);
@@ -27,14 +28,11 @@ export default function AiChatWidget() {
 
     // If iframe takes >6s to load, show helper fallback
     useEffect(() => {
-        if (isOpen && isLoading) {
-            const t = setTimeout(() => {
-                setIsTimeout(true);
-            }, 6000);
-            return () => clearTimeout(t);
-        } else {
-            setIsTimeout(false);
-        }
+        if (!isOpen || !isLoading) return;
+        const t = setTimeout(() => {
+            setIsTimeout(true);
+        }, 6000);
+        return () => clearTimeout(t);
     }, [isOpen, isLoading, iframeKey]);
 
     // NEVER render in backend admin pages
@@ -43,14 +41,9 @@ export default function AiChatWidget() {
     }
 
     const handleReload = () => {
+        setIsTimeout(false);
         setIsLoading(true);
         setIframeKey(prev => prev + 1);
-    };
-
-    const handleOpen = () => {
-        setIsDocked(false);
-        setIsOpen(true);
-        setShowTip(false);
     };
 
     const handleDock = (e: React.MouseEvent) => {
@@ -71,8 +64,8 @@ export default function AiChatWidget() {
             {isDocked && (
                 <button
                     onClick={handleUndock}
-                    title="点击唤出 AI 智能客服"
-                    aria-label="唤出 AI 智能客服"
+                    title={t('dockTitle')}
+                    aria-label={t('dockAria')}
                     className="fixed right-0 bottom-28 z-[9999] group flex items-center gap-1.5 bg-gradient-to-l from-primary via-orange-500 to-amber-500 text-white pl-2.5 pr-1.5 py-2.5 rounded-l-2xl shadow-2xl hover:pl-3.5 hover:shadow-primary/30 transition-all duration-200 border-y border-l border-white/30 cursor-pointer"
                 >
                     <ChevronLeft size={16} className="group-hover:-translate-x-0.5 transition-transform" />
@@ -81,14 +74,14 @@ export default function AiChatWidget() {
                         <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-slate-900" />
                     </div>
                     <span className="text-xs font-bold [writing-mode:vertical-rl] tracking-wider py-0.5">
-                        AI客服
+                        {t('dockLabel')}
                     </span>
                 </button>
             )}
 
             {/* 2. Normal Floating Widget Container */}
             {!isDocked && (
-                <aside aria-label="AI 智能客服系统" className="fixed bottom-6 right-6 z-[9999] font-sans antialiased">
+                <aside aria-label={t('iframeTitle')} className="fixed bottom-6 right-6 z-[9999] font-sans antialiased">
                     {/* Welcome Tip Bubble (Shown before opening) */}
                     {!isOpen && showTip && (
                         <div className="relative mb-3 mr-1 max-w-[280px] bg-white text-slate-800 p-4 rounded-2xl shadow-2xl border border-slate-200 animate-bounce-subtle">
@@ -98,16 +91,16 @@ export default function AiChatWidget() {
                                     setShowTip(false);
                                 }}
                                 className="absolute top-2 right-2 text-slate-400 hover:text-slate-600 p-1 rounded-full transition-colors"
-                                aria-label="关闭提示"
+                                aria-label={t('tipClose')}
                             >
                                 <X size={14} />
                             </button>
                             <div className="flex items-center gap-2 mb-1">
                                 <Sparkles size={16} className="text-primary fill-primary/20" />
-                                <span className="font-bold text-xs text-slate-900">葳澄 AI 智能小助手</span>
+                                <span className="font-bold text-xs text-slate-900">{t('tipTitle')}</span>
                             </div>
                             <p className="text-xs text-slate-600 leading-relaxed">
-                                您好！我是您的专属 AI 客服，点击即可咨询解决方案与技术细节。
+                                {t('tipText')}
                             </p>
                             <div className="absolute -bottom-2 right-8 w-3 h-3 bg-white border-r border-b border-slate-200 transform rotate-45" />
                         </div>
@@ -131,13 +124,13 @@ export default function AiChatWidget() {
                                     </div>
                                     <div>
                                         <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5 text-white">
-                                            葳澄简小助理
+                                            {t('brand')}
                                             <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-normal">
-                                                在线
+                                                {t('online')}
                                             </span>
                                         </h3>
                                         <p className="text-[11px] text-slate-400 leading-none mt-0.5">
-                                            WSAI 企业级生成式智能问答
+                                            {t('subtitle')}
                                         </p>
                                     </div>
                                 </div>
@@ -145,28 +138,32 @@ export default function AiChatWidget() {
                                 <div className="flex items-center gap-1">
                                     <button
                                         onClick={handleReload}
-                                        title="刷新对话"
+                                        title={t('reloadTitle')}
+                                        aria-label={t('reloadTitle')}
                                         className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
                                     >
                                         <RotateCw size={15} />
                                     </button>
                                     <button
                                         onClick={() => setIsExpanded(!isExpanded)}
-                                        title={isExpanded ? '还原窗口' : '最大化'}
+                                        title={isExpanded ? t('restoreTitle') : t('expandTitle')}
+                                        aria-label={isExpanded ? t('restoreTitle') : t('expandTitle')}
                                         className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors hidden sm:block"
                                     >
                                         {isExpanded ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
                                     </button>
                                     <button
                                         onClick={handleDock}
-                                        title="隐藏至侧边栏（随时可唤出）"
+                                        title={t('hideTitle')}
+                                        aria-label={t('hideAria')}
                                         className="p-1.5 text-slate-400 hover:text-amber-400 hover:bg-slate-800 rounded-lg transition-colors"
                                     >
                                         <EyeOff size={15} />
                                     </button>
                                     <button
                                         onClick={() => setIsOpen(false)}
-                                        title="最小化为悬浮球"
+                                        title={t('minimizeTitle')}
+                                        aria-label={t('minimizeTitle')}
                                         className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
                                     >
                                         <X size={17} />
@@ -181,27 +178,27 @@ export default function AiChatWidget() {
                                         {!isTimeout ? (
                                             <>
                                                 <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-                                                <span className="text-xs font-medium text-slate-600">正在接入 葳澄简小助理...</span>
+                                                <span className="text-xs font-medium text-slate-600">{t('loading')}</span>
                                             </>
                                         ) : (
                                             <div className="space-y-3 max-w-xs">
                                                 <p className="text-xs text-slate-600">
-                                                    客服加载耗时较长，可能正在初始化服务或网络受限
+                                                    {t('timeout')}
                                                 </p>
                                                 <div className="flex items-center justify-center gap-2">
                                                     <button
                                                         onClick={handleReload}
                                                         className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors"
                                                     >
-                                                        重新连接
+                                                        {t('reconnect')}
                                                     </button>
                                                     <a
-                                                        href={FALLBACK_DIRECT_URL}
+                                                        href={CHAT_IFRAME_URL}
                                                         target="_blank"
-                                                        rel="noreferrer"
+                                                        rel="noopener noreferrer"
                                                         className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition-colors"
                                                     >
-                                                        新窗口打开
+                                                        {t('openNewWindow')}
                                                     </a>
                                                 </div>
                                             </div>
@@ -211,10 +208,13 @@ export default function AiChatWidget() {
                                 <iframe
                                     key={iframeKey}
                                     src={CHAT_IFRAME_URL}
-                                    onLoad={() => setIsLoading(false)}
+                                    onLoad={() => {
+                                        setIsLoading(false);
+                                        setIsTimeout(false);
+                                    }}
                                     className="w-full h-full border-0"
                                     allow="microphone"
-                                    title="葳澄 AI 智能客服"
+                                    title={t('iframeTitle')}
                                 />
                             </div>
                         </div>
@@ -229,7 +229,7 @@ export default function AiChatWidget() {
                                 setShowTip(false);
                             }}
                             className="flex items-center gap-2.5 py-1.5 text-white font-bold text-sm tracking-wide cursor-pointer select-none"
-                            aria-label={isOpen ? '收起 AI 客服' : '打开 AI 客服'}
+                            aria-label={isOpen ? t('closeAria') : t('openAria')}
                         >
                             <div className="relative">
                                 {isOpen ? (
@@ -244,14 +244,14 @@ export default function AiChatWidget() {
                                     </span>
                                 )}
                             </div>
-                            <span>{isOpen ? '收起客服' : 'AI 智能客服'}</span>
+                            <span>{isOpen ? t('closeText') : t('openText')}</span>
                         </button>
 
                         {/* Distinct Hide Button */}
                         <button
                             onClick={handleDock}
-                            title="隐藏至侧边栏（随时可从右侧唤出）"
-                            aria-label="隐藏至侧边栏"
+                            title={t('hideFloatingTitle')}
+                            aria-label={t('hideAria')}
                             className="w-7 h-7 rounded-full bg-black/15 hover:bg-black/35 text-white/90 hover:text-white flex items-center justify-center transition-colors cursor-pointer"
                         >
                             <EyeOff size={13} />

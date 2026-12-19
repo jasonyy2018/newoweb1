@@ -39,3 +39,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Local artifacts
+/screenshots/
+/reports/
+/*.log
+/about_page_output.txt
+/broken_slugs.json

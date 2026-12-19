@@ -17,7 +17,11 @@
         "hero_desc": "Professional AI solutions tailored to your business needs, driving growth and value creation.",
         "privacy": "Privacy Policy",
         "terms": "Terms of Service",
-        "allRightsReserved": "All Rights Reserved."
+        "allRightsReserved": "All Rights Reserved.",
+        "skip_to_content": "Skip to content",
+        "error_title": "Something went wrong",
+        "error_description": "An error occurred while loading this page. Please try again.",
+        "error_retry": "Try again"
     },
     "Index": {
         "hero_title": "AI Driven Digital Transformation",
@@ -54,7 +58,39 @@
         "error_submit": "Submission failed, please try again later.",
         "response_24h": "Response within 24h",
         "secure_data": "Secure data encryption",
-        "free_tech_plan": "Free technical plan"
+        "free_tech_plan": "Free technical plan",
+        "support_title": "Technical Support",
+        "sales_title": "Sales Inquiries",
+        "general_title": "General Info",
+        "service": "Service",
+        "service_placeholder": "Select a service",
+        "service_options": [
+            {
+                "value": "ai-solutions",
+                "label": "AI Solutions"
+            },
+            {
+                "value": "iot-integration",
+                "label": "IoT System Integration"
+            },
+            {
+                "value": "custom-software",
+                "label": "Custom Software Development"
+            },
+            {
+                "value": "consulting",
+                "label": "Technical Consulting"
+            },
+            {
+                "value": "other",
+                "label": "Other"
+            }
+        ],
+        "privacy_consent": "I have read and agree to the",
+        "privacy_policy": "Privacy Policy",
+        "error_rate_limit": "Too many submissions. Please try again later.",
+        "error_privacy": "Please agree to the privacy policy first.",
+        "error_captcha": "Security verification failed. Please try again."
     },
     "Solutions": {
         "solutions_subtitle": "We provide professional, customized AI solutions to help enterprises solve core business challenges and achieve digital transformation",
@@ -135,7 +171,8 @@
                     "Lifecycle Management"
                 ]
             }
-        }
+        },
+        "highlight_benefit": "Highlight Benefit"
     },
     "Cases": {
         "hero_desc": "Empowering customers across different industries to achieve breakthrough growth through our AI solutions.",
@@ -649,7 +686,8 @@
                 "addressLabel": "Address",
                 "address": "1F, Building 10, Lane 4718, Gonghexin Road, Jing'an District, Shanghai"
             }
-        }
+        },
+        "metaDescription": "Learn how WSAI collects, uses, and protects your personal information, including data practices, cookie usage, and your rights."
     },
     "Terms": {
         "title": "Terms of Service",
@@ -733,7 +771,8 @@
                 "addressLabel": "Address",
                 "address": "1F, Building 10, Lane 4718, Gonghexin Road, Jing'an District, Shanghai"
             }
-        }
+        },
+        "metaDescription": "Read the terms and conditions for using WSAI services and website. Understand your rights and obligations as a user."
     },
     "Pricing": {
         "title": "Pencil Pen Importer",
@@ -862,7 +901,8 @@
                 "addressLabel": "Address",
                 "address": "1F, Building 10, Lane 4718, Gonghexin Road, Jing'an District, Shanghai"
             }
-        }
+        },
+        "metaDescription": "Read our refund policy for WSAI products and services. Learn about eligibility, process, and timelines for requesting a refund."
     },
     "About": {
         "hero_title": "Who We Are",
@@ -952,5 +992,146 @@
         "cta_title": "Ready to Work With Us?",
         "cta_desc": "Whether you're exploring AI for the first time or looking to scale an existing initiative, we'd love to hear from you.",
         "cta_button": "Get in Touch"
+    },
+    "HomeEnhancements": {
+        "hero_badge": "ISO/IEC 25010 Enterprise AI Engineering",
+        "hero_title_line1": "Production Grade AI",
+        "hero_title_line2": "Built for Measurable ROI",
+        "hero_subtitle": "Full stack AI engineering for manufacturing, energy, finance, and retail, spanning private models, industrial vision, and real time data platforms.",
+        "hero_primary_cta": "Book Architecture Review",
+        "hero_secondary_cta": "Explore Solutions",
+        "hero_panel_title": "Production Benchmarks",
+        "hero_panel_status": "99.95% SLA Uptime",
+        "hero_metrics": [
+            {
+                "value": "< 48 ms",
+                "label": "Real time inference and query latency",
+                "detail": "High concurrency cluster"
+            },
+            {
+                "value": "99.7%",
+                "label": "Industrial defect detection accuracy",
+                "detail": "Verified on live lines"
+            },
+            {
+                "value": "78.4%",
+                "label": "Reduction in unplanned downtime",
+                "detail": "Predictive maintenance"
+            },
+            {
+                "value": "14 Days",
+                "label": "Standard PoC validation turnaround",
+                "detail": "Private cloud or on prem"
+            }
+        ],
+        "tagline_text": "Models are only the starting point Real value comes from engineering systems that run reliably in production",
+        "process_eyebrow": "Delivery Methodology",
+        "process_title": "Three disciplined phases from validation to production",
+        "process_subtitle": "Every engagement is anchored to verifiable operational metrics rather than slide deck prototypes.",
+        "process_steps": [
+            {
+                "step": "01",
+                "title": "Discovery and Data Audit",
+                "desc": "Map high leverage workflows, audit data readiness, define annotation standards, and establish security boundaries.",
+                "deliverable": "Deliverable: ROI model and technical blueprint"
+            },
+            {
+                "step": "02",
+                "title": "Model Engineering and Integration",
+                "desc": "Fine tune domain models or vision pipelines and connect cleanly with your existing ERP, MES, or internal APIs.",
+                "deliverable": "Deliverable: Private inference service and APIs"
+            },
+            {
+                "step": "03",
+                "title": "Production Rollout and Tuning",
+                "desc": "Complete load testing, operator training, and continuous drift monitoring with automated feedback loops.",
+                "deliverable": "Deliverable: Production SLA and quarterly updates"
+            }
+        ],
+        "faq_eyebrow": "Frequently Asked Questions",
+        "faq_title": "Clear answers on security, integration, and ROI",
+        "faq_subtitle": "Everything technical and operations leaders ask before starting an engagement.",
+        "faqs": [
+            {
+                "q": "Does our proprietary data need to leave our private network?",
+                "a": "No. We support full on premises, private VPC, and air gapped deployments so all training data, weights, and inference logs stay inside your perimeter."
+            },
+            {
+                "q": "How long does it take to move from scoping to a working PoC?",
+                "a": "Standard vision inspection or enterprise knowledge assistants reach PoC validation within 14 business days; full production rollouts typically take 4 to 8 weeks."
+            },
+            {
+                "q": "Can you integrate with existing ERP, MES, or SCADA systems?",
+                "a": "Yes. We provide standard REST and gRPC services alongside industrial protocol adapters tested against SAP, Kingdee, Yonyou, and custom internal backends."
+            },
+            {
+                "q": "Who owns the fine tuned models and custom code?",
+                "a": "Upon acceptance, your organization retains full ownership of domain fine tuned weights, rule bases, and custom integration source code."
+            },
+            {
+                "q": "How do you handle model drift after launch?",
+                "a": "Every deployment includes confidence monitoring and low confidence sample routing so your team can retrain incrementally before accuracy degrades."
+            },
+            {
+                "q": "How is project ROI measured before full commitment?",
+                "a": "We agree on concrete baseline KPIs upfront, such as inspection hours saved or downtime avoided, and validate them against live data during the PoC phase."
+            }
+        ],
+        "cta_title": "Get a tailored AI architecture plan for your team",
+        "cta_subtitle": "Speak directly with a principal solutions architect to review data readiness, timeline, and budget scope.",
+        "cta_button": "Schedule Architecture Review",
+        "cta_note": "24h response · Mutual NDA available · No lock in"
+    },
+    "Consent": {
+        "text": "We use cookies and local storage to analyze site traffic (Matomo) and, with your consent, to show ads (Google AdSense) so we can keep improving our service.",
+        "accept": "Accept",
+        "decline": "Essential only",
+        "privacy": "Privacy Policy",
+        "manage": "Cookie settings"
+    },
+    "Blog": {
+        "title": "Blog",
+        "subtitle": "Latest insights, tutorials, and guides from our tech team.",
+        "metaTitle": "Tech Blog",
+        "metaDescription": "Explore our latest articles on web development, design, and artificial intelligence.",
+        "readPost": "Read Post",
+        "backToBlog": "Back to Blog",
+        "by": "By",
+        "tags": "Tags",
+        "notFoundTitle": "Article Not Found"
+    },
+    "NotFound": {
+        "eyebrow": "Error 404",
+        "title": "Page Not Found",
+        "description": "The link you followed may be broken or the page may have been moved. Return to the homepage or explore our AI solutions.",
+        "backHome": "Back to Home",
+        "browseSolutions": "Browse Solutions"
+    },
+    "Chat": {
+        "brand": "Weicheng AI Assistant",
+        "subtitle": "WSAI Enterprise Generative Q&A",
+        "online": "Online",
+        "tipTitle": "Weicheng AI Assistant",
+        "tipText": "Hi! I am your dedicated AI assistant. Click to ask about our solutions and technical details.",
+        "tipClose": "Dismiss",
+        "dockLabel": "AI Chat",
+        "dockTitle": "Open AI assistant",
+        "dockAria": "Open AI assistant",
+        "loading": "Connecting to the assistant...",
+        "timeout": "The assistant is taking longer than usual. The service may still be starting up or the network is slow.",
+        "reconnect": "Reconnect",
+        "openNewWindow": "Open in new window",
+        "reloadTitle": "Restart conversation",
+        "expandTitle": "Maximize",
+        "restoreTitle": "Restore window",
+        "hideTitle": "Hide to side tab (click to reopen anytime)",
+        "minimizeTitle": "Minimize to floating button",
+        "iframeTitle": "WSAI AI assistant",
+        "openAria": "Open AI assistant",
+        "closeAria": "Close AI assistant",
+        "openText": "AI Assistant",
+        "closeText": "Close",
+        "hideAria": "Hide to side tab",
+        "hideFloatingTitle": "Hide to side tab (click the right edge to reopen)"
     }
 }

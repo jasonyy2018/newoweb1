@@ -1,5 +1,5 @@
 ﻿import { NextResponse } from 'next/server';
-import { getAllArticles } from '@/lib/articles';
+import { getAllArticles, Article } from '@/lib/articles';
 
 export const dynamic = 'force-static';
 export const revalidate = 86400; // 24 hours
@@ -9,7 +9,7 @@ export async function GET() {
     const enArticles = getAllArticles('en').slice(0, 15);
     const jaArticles = getAllArticles('ja').slice(0, 15);
 
-    const formatList = (articles: any[], locale: string) =>
+    const formatList = (articles: Article[], locale: string) =>
         articles
             .map(
                 (a) =>

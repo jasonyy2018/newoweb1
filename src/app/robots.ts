@@ -8,7 +8,7 @@ export default function robots(): MetadataRoute.Robots {
             {
                 userAgent: '*',
                 allow: '/',
-                disallow: ['/admin/', '/api/'],
+                disallow: ['/admin/', '/*/admin/', '/api/', '/chat/'],
             },
             {
                 // Explicitly permit mainstream AI search & GEO citation crawlers to index public content
@@ -24,7 +24,7 @@ export default function robots(): MetadataRoute.Robots {
                     'cohere-ai',
                 ],
                 allow: '/',
-                disallow: ['/admin/', '/api/'],
+                disallow: ['/admin/', '/*/admin/', '/api/', '/chat/'],
             },
         ],
         sitemap: `${BASE_URL}/sitemap.xml`,

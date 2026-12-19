@@ -182,7 +182,7 @@ export default function ImageHealthClient({
                                                 alt="Preview"
                                                 className="w-full h-full object-cover"
                                                 onError={(e) => {
-                                                    (e.target as any).style.display = 'none';
+                                                    e.currentTarget.style.display = 'none';
                                                 }}
                                             />
                                         </div>

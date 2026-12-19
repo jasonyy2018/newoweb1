@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useTransition } from 'react';
-import { FileText, Plus, Search, Edit3, Trash2, ExternalLink, Sparkles, CheckCircle2, AlertCircle, Image as ImageIcon, Save, X } from 'lucide-react';
+import { FileText, Plus, Search, Edit3, Trash2, ExternalLink, Sparkles, Image as ImageIcon, Save, X } from 'lucide-react';
 import { getAdminArticlesAction, saveAdminArticleAction, deleteAdminArticleAction, AdminArticleItem } from '@/app/actions/articles';
 
 export default function ArticleCmsClient({
@@ -65,7 +65,19 @@ export default function ArticleCmsClient({
 
     const handleOpenNew = () => {
         setIsNew(true);
-        setEditingArticle({} as any);
+        setEditingArticle({
+            id: '',
+            title: '',
+            slug: '',
+            description: '',
+            content: '',
+            author: 'WSAI Solutions Team',
+            date: new Date().toISOString(),
+            tags: ['AI', 'Architecture'],
+            image: '',
+            locale,
+            geoStatus: { isReady: false, charCount: 0, hasImage: false, hasTags: true },
+        });
         setFormData({
             title: '',
             slug: '',
@@ -209,7 +221,7 @@ export default function ArticleCmsClient({
                                         alt={art.title}
                                         className="w-full h-full object-cover"
                                         onError={(e) => {
-                                            (e.target as any).src = 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80';
+                                            e.currentTarget.src = 'https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=800&q=80';
                                         }}
                                     />
                                 ) : (
@@ -401,7 +413,7 @@ export default function ArticleCmsClient({
                                             alt="Preview"
                                             className="w-full h-full object-cover"
                                             onError={(e) => {
-                                                (e.target as any).alt = '图片加载失败 (404/Invalid)';
+                                                e.currentTarget.alt = '图片加载失败 (404/Invalid)';
                                             }}
                                         />
                                     </div>

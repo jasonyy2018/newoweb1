@@ -1,13 +1,30 @@
 import { Metadata } from 'next';
-import { useTranslations } from 'next-intl';
+import { getTranslations, setRequestLocale } from 'next-intl/server';
+import { buildPageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-    title: 'Refund Policy | WSAI',
-    description: 'Read our refund policy for WSAI products and services. Learn about eligibility, process, and timelines for requesting a refund.',
-};
+export async function generateMetadata({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+    const { locale } = await params;
+    const t = await getTranslations({ locale, namespace: 'Refund' });
+    return buildPageMetadata({
+        locale,
+        path: '/refund',
+        title: t('title'),
+        description: t('metaDescription'),
+    });
+}
 
-export default function RefundPage() {
-    const t = useTranslations('Refund');
+export default async function RefundPage({
+    params,
+}: {
+    params: Promise<{ locale: string }>;
+}) {
+    const { locale } = await params;
+    setRequestLocale(locale);
+    const t = await getTranslations({ locale, namespace: 'Refund' });
 
     return (
         <div className="pt-32 pb-24 bg-white min-h-screen">
