@@ -1,11 +1,4 @@
 import { getTranslations, setRequestLocale } from 'next-intl/server';
-import SolutionsSection from '@/components/ui/SolutionsSection';
-import TaglineReveal from '@/components/ui/TaglineReveal';
-import DeliveryProcess from '@/components/ui/DeliveryProcess';
-import Testimonials from '@/components/ui/Testimonials';
-import FaqSection from '@/components/ui/FaqSection';
-import FinalCtaSection from '@/components/ui/FinalCtaSection';
-import ScrollProgress from '@/components/ui/ScrollProgress';
 import ImmersiveStage from '@/components/immersive/ImmersiveStage';
 import type { ExperienceData } from '@/components/immersive/types';
 import { SOLUTION_SLUGS } from '@/lib/siteData';
@@ -79,18 +72,8 @@ export default async function Home({
     };
 
     return (
-        <div className="relative bg-[#050506] text-white min-h-screen overflow-clip">
-            <ScrollProgress />
+        <div className="relative bg-[#050506] text-white h-svh min-h-[660px] overflow-hidden">
             <ImmersiveStage data={experienceData} />
-
-            <div className="relative z-10">
-                <SolutionsSection />
-                <TaglineReveal text={tHome('tagline_text')} />
-                <DeliveryProcess />
-                <Testimonials />
-                <FaqSection />
-                <FinalCtaSection />
-            </div>
         </div>
     );
 }

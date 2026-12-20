@@ -4,12 +4,18 @@ import { usePathname } from 'next/navigation';
 
 export default function ConditionalLayout({
     children,
-    excludePaths = []
+    excludePaths = [],
+    excludeHome = false,
 }: {
     children: React.ReactNode;
     excludePaths?: string[];
+    excludeHome?: boolean;
 }) {
     const pathname = usePathname();
+
+    if (excludeHome && /^\/(zh|en|ja)\/?$/.test(pathname)) {
+        return null;
+    }
 
     // Check if the current pathname starts with any of the excluded paths
     // We need to account for the locale prefix (e.g., /zh/admin, /en/admin)

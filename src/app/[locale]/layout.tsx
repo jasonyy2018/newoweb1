@@ -152,7 +152,7 @@ export default async function LocaleLayout({
 
                     <main id="main-content">{children}</main>
 
-                    <ConditionalLayout excludePaths={['/admin']}>
+                    <ConditionalLayout excludePaths={['/admin']} excludeHome>
                         <AiChatWidget />
                         <Footer />
                     </ConditionalLayout>

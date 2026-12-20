@@ -3,7 +3,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls } from '@react-three/drei';
-import { Bloom, EffectComposer } from '@react-three/postprocessing';
+import { Bloom, EffectComposer, Vignette } from '@react-three/postprocessing';
 import {
     Camera,
     Eye,
@@ -11,7 +11,6 @@ import {
     Gauge,
     Maximize,
     Minimize,
-    MousePointer2,
     Orbit,
     X,
     ZoomIn,
@@ -27,9 +26,9 @@ import GridScene from './scenes/GridScene';
 const SCENE_KEYS = ['city', 'core', 'grid'] as const;
 
 const CAMERA_PRESETS = [
-    { pos: new THREE.Vector3(0, 8.4, 15.8), target: new THREE.Vector3(0, 1.9, 0), min: 6, max: 24, autoSpeed: 0.45 },
-    { pos: new THREE.Vector3(0, 1.0, 7.2), target: new THREE.Vector3(0, 0.05, 0), min: 4, max: 11, autoSpeed: 0.75 },
-    { pos: new THREE.Vector3(0, 1.2, 6.9), target: new THREE.Vector3(0, 0, 0), min: 4.2, max: 11, autoSpeed: 0.6 },
+    { pos: new THREE.Vector3(0, 6.6, 16.8), target: new THREE.Vector3(0, 2.4, 0), min: 6, max: 26, autoSpeed: 0.4 },
+    { pos: new THREE.Vector3(0, 0.7, 7.0), target: new THREE.Vector3(0, 0.05, 0), min: 4, max: 11, autoSpeed: 0.7 },
+    { pos: new THREE.Vector3(0, 1.0, 6.6), target: new THREE.Vector3(0, 0, 0), min: 4.2, max: 11, autoSpeed: 0.55 },
 ] as const;
 
 interface OrbitLike {
@@ -61,11 +60,11 @@ function CameraRig({
         if (!controls) return;
 
         if (animating.current) {
-            const a = 1 - Math.exp(-delta * 3.2);
+            const a = 1 - Math.exp(-delta * 2.4);
             camera.position.lerp(goalPos, a);
             controls.target.lerp(goalTarget, a);
             controls.update();
-            if (camera.position.distanceTo(goalPos) < 0.06) {
+            if (camera.position.distanceTo(goalPos) < 0.08) {
                 animating.current = false;
                 camera.position.copy(goalPos);
                 controls.target.copy(goalTarget);
@@ -101,21 +100,47 @@ function detectQuality(): 'high' | 'low' {
 export default function ImmersiveExperience({ data }: { data: ExperienceData }) {
     const containerRef = useRef<HTMLDivElement>(null);
     const zoomFactorRef = useRef(1);
+    const veilTimerRef = useRef<number | null>(null);
     const [scene, setScene] = useState(0);
+    const [veil, setVeil] = useState(false);
     const [quality, setQuality] = useState<'high' | 'low'>(() => detectQuality());
+    const [isTouch] = useState(
+        () => typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches
+    );
     const [autoRotate, setAutoRotate] = useState(true);
     const [uiHidden, setUiHidden] = useState(false);
     const [selectedSolution, setSelectedSolution] = useState<number | null>(null);
     const [paused, setPaused] = useState(false);
     const [fullscreen, setFullscreen] = useState(false);
+    const [showHint, setShowHint] = useState(true);
 
     const sceneCopy = data.scenes[scene];
     const preset = CAMERA_PRESETS[scene];
     const activeSolutionData = selectedSolution !== null ? data.solutions[selectedSolution] : null;
 
-    const switchScene = useCallback((next: number) => {
-        setScene(next);
-        setSelectedSolution(null);
+    useEffect(() => {
+        const hintTimer = window.setTimeout(() => setShowHint(false), 6500);
+        return () => window.clearTimeout(hintTimer);
+    }, []);
+
+    const switchScene = useCallback(
+        (next: number) => {
+            if (next === scene) return;
+            setSelectedSolution(null);
+            setVeil(true);
+            if (veilTimerRef.current) window.clearTimeout(veilTimerRef.current);
+            veilTimerRef.current = window.setTimeout(() => {
+                setScene(next);
+                window.requestAnimationFrame(() => setVeil(false));
+            }, 180);
+        },
+        [scene]
+    );
+
+    useEffect(() => {
+        return () => {
+            if (veilTimerRef.current) window.clearTimeout(veilTimerRef.current);
+        };
     }, []);
 
     // Keyboard shortcuts: 1/2/3 switch scenes, H hides UI, Esc closes panel.
@@ -136,7 +161,7 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
         return () => window.removeEventListener('keydown', onKeyDown);
     }, [switchScene]);
 
-    // Ctrl + wheel zooms the scene; plain wheel continues scrolling the page.
+    // Ctrl + wheel zooms the scene; plain wheel is left alone for the page.
     useEffect(() => {
         const el = containerRef.current;
         if (!el) return;
@@ -150,16 +175,11 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
         return () => el.removeEventListener('wheel', onWheel);
     }, []);
 
-    // Pause the WebGL render loop when the stage is scrolled out of view.
+    // Pause the WebGL render loop when the tab is hidden.
     useEffect(() => {
-        const el = containerRef.current;
-        if (!el || typeof IntersectionObserver === 'undefined') return;
-        const observer = new IntersectionObserver(
-            (entries) => setPaused(!entries[0].isIntersecting),
-            { threshold: 0.02 }
-        );
-        observer.observe(el);
-        return () => observer.disconnect();
+        const onVisibility = () => setPaused(document.hidden);
+        document.addEventListener('visibilitychange', onVisibility);
+        return () => document.removeEventListener('visibilitychange', onVisibility);
     }, []);
 
     useEffect(() => {
@@ -200,24 +220,24 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
             ref={containerRef}
             className="relative h-svh min-h-[660px] w-full overflow-hidden bg-[#050506] text-white select-none"
         >
-            {/* Ambient backdrop layers behind transparent WebGL canvas */}
-            <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_-10%,rgba(255,122,0,0.16),transparent_60%)]" />
-            <div aria-hidden="true" className="absolute inset-0 bg-grid bg-grid-fade opacity-40" />
+            {/* Deep-space backdrop behind the transparent WebGL canvas */}
+            <div aria-hidden="true" className="absolute inset-0 bg-[radial-gradient(ellipse_85%_60%_at_50%_-5%,rgba(255,122,0,0.14),transparent_62%)]" />
+            <div aria-hidden="true" className="absolute inset-0 bg-grid bg-grid-fade opacity-30" />
             <div
                 aria-hidden="true"
-                className={`absolute inset-0 transition-colors duration-700 ${
+                className={`absolute inset-0 transition-colors duration-1000 ${
                     scene === 0
-                        ? 'bg-[radial-gradient(ellipse_60%_50%_at_50%_62%,rgba(255,122,0,0.14),transparent_70%)]'
+                        ? 'bg-[radial-gradient(ellipse_75%_45%_at_50%_78%,rgba(255,122,0,0.14),transparent_70%)]'
                         : scene === 1
                           ? 'bg-[radial-gradient(ellipse_50%_45%_at_50%_50%,rgba(255,122,0,0.16),transparent_70%)]'
-                          : 'bg-[radial-gradient(ellipse_55%_50%_at_50%_50%,rgba(59,130,246,0.14),transparent_72%)]'
+                          : 'bg-[radial-gradient(ellipse_55%_50%_at_50%_50%,rgba(59,130,246,0.13),transparent_72%)]'
                 }`}
             />
 
             <div className="absolute inset-0">
                 <Canvas
                     dpr={quality === 'high' ? [1, 1.5] : [1, 1.1]}
-                    camera={{ position: [0, 8.4, 15.8], fov: 42, near: 0.1, far: 120 }}
+                    camera={{ position: [0, 13, 30], fov: 42, near: 0.1, far: 140 }}
                     frameloop={paused ? 'never' : 'always'}
                     gl={{
                         antialias: quality === 'high',
@@ -244,10 +264,10 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
                         <OrbitControls
                             makeDefault
                             enablePan={false}
-                            enableZoom={false}
+                            enableZoom={isTouch}
                             enableDamping
-                            dampingFactor={0.08}
-                            rotateSpeed={0.55}
+                            dampingFactor={0.07}
+                            rotateSpeed={0.5}
                             autoRotate={autoRotate && selectedSolution === null}
                             autoRotateSpeed={preset.autoSpeed}
                             minDistance={preset.min}
@@ -259,194 +279,207 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
                         {quality === 'high' && (
                             <EffectComposer multisampling={0} enableNormalPass={false}>
                                 <Bloom
-                                    intensity={0.75}
-                                    luminanceThreshold={0.62}
-                                    luminanceSmoothing={0.2}
+                                    intensity={0.95}
+                                    luminanceThreshold={0.55}
+                                    luminanceSmoothing={0.25}
                                     mipmapBlur
                                 />
+                                <Vignette offset={0.22} darkness={0.72} />
                             </EffectComposer>
                         )}
                     </Suspense>
                 </Canvas>
             </div>
 
-            {/* Cinematic vignette */}
+            {/* Cinematic vignette + subtle film grain */}
             <div
                 aria-hidden="true"
-                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_42%,rgba(0,0,0,0.55)_100%)]"
+                className="pointer-events-none absolute inset-0 z-10 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.6)_100%)]"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bottom-0 z-10 h-56 bg-gradient-to-t from-[#050506] via-[#050506]/55 to-transparent"
+            />
+            <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 top-0 z-10 h-32 bg-gradient-to-b from-[#050506]/90 to-transparent"
+            />
+
+            {/* Scene transition veil */}
+            <div
+                aria-hidden="true"
+                className={`pointer-events-none absolute inset-0 z-[15] bg-[#050506] transition-opacity duration-300 ${
+                    veil ? 'opacity-100' : 'opacity-0'
+                }`}
             />
 
             {uiHidden ? (
                 <button
                     type="button"
                     onClick={() => setUiHidden(false)}
-                    className="absolute top-24 right-4 z-30 inline-flex items-center gap-1.5 rounded-full glass-card-strong px-3.5 py-2 text-xs font-medium text-white/80 hover:text-white hover:border-primary/50 transition-colors"
+                    className="absolute top-20 right-4 sm:top-24 sm:right-8 z-30 inline-flex items-center gap-1.5 rounded-full glass-card-strong px-3.5 py-2 text-[11px] font-medium text-white/75 hover:text-white hover:border-primary/50 transition-colors"
                 >
-                    <Eye size={14} />
+                    <Eye size={13} />
                     {data.ui.show}
                 </button>
             ) : (
-                <div className="pointer-events-none absolute inset-0 z-20 flex flex-col justify-between p-4 pt-20 sm:p-7 sm:pt-24">
-                    {/* Top bar: controls */}
-                    <div className="flex items-start justify-end gap-2">
-                        <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => setAutoRotate((v) => !v)}
-                                aria-pressed={autoRotate}
-                                title={data.ui.autoRotate}
-                                className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-[11px] font-medium backdrop-blur-md transition-colors ${
-                                    autoRotate
-                                        ? 'border-primary/60 bg-primary/20 text-primary'
-                                        : 'border-white/15 bg-black/40 text-gray-300 hover:border-white/30 hover:text-white'
-                                }`}
-                            >
-                                <Orbit size={13} />
-                                <span className="hidden sm:inline">{data.ui.autoRotate}</span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setQuality((q) => (q === 'high' ? 'low' : 'high'))}
-                                title={`${data.ui.quality}: ${
-                                    quality === 'high' ? data.ui.qualityHigh : data.ui.qualityLow
-                                }`}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-gray-300 backdrop-blur-md hover:border-white/30 hover:text-white transition-colors"
-                            >
-                                <Gauge size={13} />
-                                <span className="hidden sm:inline">
-                                    {data.ui.quality}:{' '}
-                                    {quality === 'high' ? data.ui.qualityHigh : data.ui.qualityLow}
-                                </span>
-                            </button>
-                            <button
-                                type="button"
-                                onClick={handleScreenshot}
-                                title={data.ui.screenshot}
-                                aria-label={data.ui.screenshot}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-gray-300 backdrop-blur-md hover:border-white/30 hover:text-white transition-colors"
-                            >
-                                <Camera size={13} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={toggleFullscreen}
-                                title={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                                aria-label={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-gray-300 backdrop-blur-md hover:border-white/30 hover:text-white transition-colors"
-                            >
-                                {fullscreen ? <Minimize size={13} /> : <Maximize size={13} />}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setUiHidden(true)}
-                                title={data.ui.hide}
-                                aria-label={data.ui.hide}
-                                className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/40 px-3 py-1.5 text-[11px] font-medium text-gray-300 backdrop-blur-md hover:border-white/30 hover:text-white transition-colors"
-                            >
-                                <EyeOff size={13} />
-                            </button>
-                        </div>
-                    </div>
-
-                    {/* Middle: scene copy */}
-                    <div className="flex-1 flex items-center pt-4 sm:pt-0">
-                        <div
-                            key={scene}
-                            className="animate-fade-up pointer-events-auto max-w-xl"
+                <>
+                    {/* Minimal control cluster */}
+                    <div className="absolute top-20 right-4 sm:top-24 sm:right-8 z-20 flex items-center gap-1.5 opacity-80 transition-opacity hover:opacity-100">
+                        <button
+                            type="button"
+                            onClick={() => setAutoRotate((v) => !v)}
+                            aria-pressed={autoRotate}
+                            title={data.ui.autoRotate}
+                            aria-label={data.ui.autoRotate}
+                            className={`inline-flex h-8 w-8 items-center justify-center rounded-full border backdrop-blur-md transition-colors ${
+                                autoRotate
+                                    ? 'border-primary/50 bg-primary/20 text-primary'
+                                    : 'border-white/15 bg-black/35 text-gray-300 hover:text-white hover:border-white/30'
+                            }`}
                         >
-                            <p className="text-[10px] sm:text-[11px] font-semibold uppercase tracking-[0.3em] text-primary mb-4">
-                                {sceneCopy.eyebrow}
-                            </p>
-                            <h1 className="text-[2.1rem] leading-[1.05] sm:text-5xl lg:text-6xl font-semibold tracking-[-0.03em] mb-5 text-balance">
-                                <span className="block text-shimmer">{sceneCopy.titleLine1}</span>
-                                <span className="block text-gradient-primary mt-1.5">{sceneCopy.titleLine2}</span>
-                            </h1>
-                            <p className="text-sm sm:text-base text-gray-300/90 leading-relaxed max-w-lg mb-7 text-pretty">
-                                {sceneCopy.description}
-                            </p>
-                            <div className="flex flex-wrap items-center gap-3">
-                                <Link
-                                    href={data.primaryCta.href}
-                                    className="btn-glow inline-flex items-center justify-center rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#0d0d0e] hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                                >
-                                    {data.primaryCta.label}
-                                </Link>
-                                <Link
-                                    href={data.secondaryCta.href}
-                                    className="inline-flex items-center justify-center rounded-full glass-card-strong px-6 py-3 text-sm font-semibold text-white hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary transition-colors"
-                                >
-                                    {data.secondaryCta.label}
-                                </Link>
-                            </div>
-                            {scene === 0 && (
-                                <p className="mt-5 inline-flex items-center gap-1.5 text-[11px] text-gray-400">
-                                    <MousePointer2 size={12} className="text-primary" />
-                                    {data.ui.citySolutionsLabel}
-                                </p>
+                            <Orbit size={14} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setQuality((q) => (q === 'high' ? 'low' : 'high'))}
+                            title={`${data.ui.quality}: ${
+                                quality === 'high' ? data.ui.qualityHigh : data.ui.qualityLow
+                            }`}
+                            aria-label={`${data.ui.quality}: ${
+                                quality === 'high' ? data.ui.qualityHigh : data.ui.qualityLow
+                            }`}
+                            className="inline-flex h-8 items-center justify-center gap-1 rounded-full border border-white/15 bg-black/35 px-2.5 text-[10px] font-medium text-gray-300 backdrop-blur-md hover:text-white hover:border-white/30 transition-colors"
+                        >
+                            <Gauge size={13} />
+                            <span className="hidden sm:inline">
+                                {quality === 'high' ? data.ui.qualityHigh : data.ui.qualityLow}
+                            </span>
+                        </button>
+                        <button
+                            type="button"
+                            onClick={handleScreenshot}
+                            title={data.ui.screenshot}
+                            aria-label={data.ui.screenshot}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-gray-300 backdrop-blur-md hover:text-white hover:border-white/30 transition-colors"
+                        >
+                            <Camera size={14} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={toggleFullscreen}
+                            title={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                            aria-label={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-gray-300 backdrop-blur-md hover:text-white hover:border-white/30 transition-colors"
+                        >
+                            {fullscreen ? <Minimize size={14} /> : <Maximize size={14} />}
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => setUiHidden(true)}
+                            title={data.ui.hide}
+                            aria-label={data.ui.hide}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-black/35 text-gray-300 backdrop-blur-md hover:text-white hover:border-white/30 transition-colors"
+                        >
+                            <EyeOff size={14} />
+                        </button>
+                    </div>
+
+                    {/* Bottom-left cinematic caption */}
+                    <div
+                        key={scene}
+                        className="animate-fade-up pointer-events-auto absolute left-4 right-4 bottom-24 sm:left-10 sm:bottom-28 sm:right-auto sm:max-w-md z-20"
+                    >
+                        <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-primary mb-2.5">
+                            {sceneCopy.eyebrow}
+                        </p>
+                        <h1 className="text-[1.7rem] leading-[1.08] sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.03em] mb-2.5 text-balance">
+                            <span className="text-shimmer">{sceneCopy.titleLine1}</span>
+                            {sceneCopy.titleLine2 && (
+                                <span className="block text-gradient-primary mt-0.5">{sceneCopy.titleLine2}</span>
                             )}
+                        </h1>
+                        <p className="text-xs sm:text-sm text-gray-300/85 leading-relaxed max-w-sm mb-4 text-pretty hidden sm:block">
+                            {sceneCopy.description}
+                        </p>
+                        <div className="flex flex-wrap items-center gap-3">
+                            <Link
+                                href={data.primaryCta.href}
+                                className="btn-glow inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0d0d0e] hover:bg-gray-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                                {data.primaryCta.label}
+                            </Link>
+                            <Link
+                                href={data.secondaryCta.href}
+                                className="group inline-flex items-center gap-1.5 px-2 py-2 text-xs sm:text-sm font-medium text-gray-200 hover:text-primary transition-colors"
+                            >
+                                {data.secondaryCta.label}
+                                <span aria-hidden="true" className="transition-transform group-hover:translate-x-0.5">
+                                    →
+                                </span>
+                            </Link>
                         </div>
                     </div>
 
-                    {/* Bottom: dock + hints */}
-                    <div className="relative flex flex-col items-center gap-2.5">
-                        <div className="pointer-events-auto flex items-center gap-1 rounded-full glass-card-strong p-1.5 shadow-2xl">
+                    {/* Scene dock */}
+                    <div className="absolute bottom-5 sm:bottom-6 left-1/2 -translate-x-1/2 z-20 flex flex-col items-center gap-2">
+                        {showHint && (
+                            <p className="hidden sm:block text-[10px] tracking-[0.18em] uppercase text-white/35 animate-fade-in">
+                                {data.ui.hintDrag} · {data.ui.hintZoom} · {data.ui.hintSwitch} · {data.ui.hintHide}
+                            </p>
+                        )}
+                        <div className="pointer-events-auto flex items-center gap-0.5 rounded-full glass-card p-1 backdrop-blur-xl">
                             {data.scenes.map((item, index) => (
                                 <button
                                     key={item.label}
                                     type="button"
                                     onClick={() => switchScene(index)}
-                                    className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[11px] sm:text-xs font-semibold transition-all duration-300 ${
+                                    className={`relative inline-flex items-center gap-1.5 rounded-full px-3 sm:px-4 py-1.5 text-[11px] sm:text-xs font-medium transition-all duration-300 ${
                                         scene === index
-                                            ? 'bg-primary text-white shadow-[0_0_24px_rgba(255,122,0,0.55)]'
-                                            : 'text-gray-300 hover:text-white hover:bg-white/10'
+                                            ? 'bg-white/10 text-white'
+                                            : 'text-gray-400 hover:text-white'
                                     }`}
                                 >
-                                    <span className="font-mono text-[10px] opacity-70">
+                                    <span className="font-mono text-[9px] opacity-50">
                                         {String(index + 1).padStart(2, '0')}
                                     </span>
                                     {item.label}
+                                    {scene === index && (
+                                        <span
+                                            aria-hidden="true"
+                                            className="absolute left-1/2 -translate-x-1/2 -bottom-[1px] h-px w-6 bg-primary"
+                                        />
+                                    )}
                                 </button>
                             ))}
                         </div>
-
-                        <p className="hidden sm:block text-[10px] tracking-wide text-gray-500">
-                            {data.ui.hintDrag} · {data.ui.hintZoom} · {data.ui.hintSwitch} ·{' '}
-                            {data.ui.hintHide}
-                        </p>
-
-                        {/* Zoom controls + scroll explore */}
-                        <div className="pointer-events-auto absolute right-0 bottom-0 hidden sm:flex items-center gap-1.5">
-                            <button
-                                type="button"
-                                onClick={() => zoomBy(0.84)}
-                                aria-label="Zoom in"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-card text-gray-300 hover:text-white hover:border-primary/50 transition-colors"
-                            >
-                                <ZoomIn size={14} />
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => zoomBy(1.19)}
-                                aria-label="Zoom out"
-                                className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-card text-gray-300 hover:text-white hover:border-primary/50 transition-colors"
-                            >
-                                <ZoomOut size={14} />
-                            </button>
-                        </div>
-                        <a
-                            href="#services"
-                            className="pointer-events-auto absolute left-0 bottom-0 hidden sm:inline-flex items-center gap-1.5 text-[11px] text-gray-400 hover:text-white transition-colors"
-                        >
-                            {data.ui.scrollExplore}
-                            <span aria-hidden="true">↓</span>
-                        </a>
                     </div>
-                </div>
+
+                    {/* Desktop zoom controls */}
+                    <div className="pointer-events-auto absolute bottom-6 right-8 z-20 hidden sm:flex items-center gap-1.5 opacity-70 hover:opacity-100 transition-opacity">
+                        <button
+                            type="button"
+                            onClick={() => zoomBy(0.84)}
+                            aria-label="Zoom in"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-card text-gray-300 hover:text-white hover:border-primary/50 transition-colors"
+                        >
+                            <ZoomIn size={14} />
+                        </button>
+                        <button
+                            type="button"
+                            onClick={() => zoomBy(1.19)}
+                            aria-label="Zoom out"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-full glass-card text-gray-300 hover:text-white hover:border-primary/50 transition-colors"
+                        >
+                            <ZoomOut size={14} />
+                        </button>
+                    </div>
+                </>
             )}
 
             {/* Solution detail panel */}
             {activeSolutionData && (
-                <aside className="animate-fade-up absolute right-4 sm:right-7 top-32 sm:top-36 z-30 w-[min(340px,calc(100vw-2rem))] max-h-[62vh] overflow-y-auto glass-card-strong rounded-3xl p-6 shadow-2xl">
+                <aside className="animate-fade-up absolute right-4 sm:right-8 top-32 sm:top-36 z-30 w-[min(330px,calc(100vw-2rem))] max-h-[58vh] overflow-y-auto glass-card-strong rounded-3xl p-6 shadow-2xl">
                     <div className="flex items-center justify-between mb-4">
                         <span className="text-[10px] font-semibold uppercase tracking-[0.25em] text-primary">
                             {data.ui.panelTitle}

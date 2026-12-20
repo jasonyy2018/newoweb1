@@ -134,53 +134,67 @@ function Buildings() {
 function CentralSpire() {
     const haloRef = useRef<THREE.Mesh>(null);
 
-    useFrame((_, delta) => {
+    useFrame(({ clock }, delta) => {
         if (haloRef.current) {
-            haloRef.current.rotation.z += delta * 0.4;
+            haloRef.current.rotation.z += delta * 0.35;
+            const pulse = 1 + Math.sin(clock.elapsedTime * 1.6) * 0.06;
+            haloRef.current.scale.setScalar(pulse);
         }
     });
 
     return (
         <group>
             <mesh position={[0, 0.35, 0]}>
-                <cylinderGeometry args={[1.0, 1.35, 0.7, 8]} />
+                <cylinderGeometry args={[1.0, 1.4, 0.7, 8]} />
                 <meshStandardMaterial color="#10131a" metalness={0.9} roughness={0.25} />
             </mesh>
-            <mesh position={[0, 3.1, 0]}>
-                <cylinderGeometry args={[0.16, 0.44, 5.4, 8]} />
+            <mesh position={[0, 3.5, 0]}>
+                <cylinderGeometry args={[0.15, 0.46, 6.2, 8]} />
                 <meshStandardMaterial
                     color="#171d28"
                     metalness={0.92}
                     roughness={0.2}
                     emissive="#ff7a00"
-                    emissiveIntensity={0.1}
+                    emissiveIntensity={0.12}
                 />
             </mesh>
-            {[1.35, 2.55, 3.75, 4.95].map((y, i) => (
+            {[1.5, 2.85, 4.2, 5.55].map((y, i) => (
                 <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                    <torusGeometry args={[0.52 - i * 0.055, 0.022, 8, 44]} />
+                    <torusGeometry args={[0.54 - i * 0.055, 0.022, 8, 44]} />
                     <meshBasicMaterial color="#ff9a3c" toneMapped={false} />
                 </mesh>
             ))}
-            <mesh position={[0, 6.1, 0]}>
-                <coneGeometry args={[0.24, 1.15, 8]} />
+            <mesh position={[0, 7.05, 0]}>
+                <coneGeometry args={[0.24, 1.25, 8]} />
                 <meshStandardMaterial
                     color="#ff7a00"
                     emissive="#ff7a00"
-                    emissiveIntensity={1.5}
+                    emissiveIntensity={1.6}
                     metalness={0.5}
                     roughness={0.3}
                 />
             </mesh>
-            <mesh position={[0, 6.9, 0]}>
+            <mesh position={[0, 7.9, 0]}>
                 <sphereGeometry args={[0.1, 14, 14]} />
-                <meshBasicMaterial color="#ffd9b3" toneMapped={false} />
+                <meshBasicMaterial color="#ffe0c2" toneMapped={false} />
             </mesh>
-            <mesh ref={haloRef} position={[0, 4.6, 0]} rotation={[Math.PI / 2, 0, 0]}>
-                <torusGeometry args={[1.35, 0.012, 8, 64]} />
-                <meshBasicMaterial color="#ffb166" transparent opacity={0.55} toneMapped={false} />
+            {/* Vertical light beam */}
+            <mesh position={[0, 11, 0]}>
+                <cylinderGeometry args={[0.05, 0.85, 6.2, 24, 1, true]} />
+                <meshBasicMaterial
+                    color="#ff7a00"
+                    transparent
+                    opacity={0.06}
+                    side={THREE.DoubleSide}
+                    depthWrite={false}
+                    toneMapped={false}
+                />
             </mesh>
-            <pointLight position={[0, 6.9, 0]} color="#ff7a00" intensity={16} distance={14} />
+            <mesh ref={haloRef} position={[0, 5.2, 0]} rotation={[Math.PI / 2, 0, 0]}>
+                <torusGeometry args={[1.45, 0.012, 8, 64]} />
+                <meshBasicMaterial color="#ffb166" transparent opacity={0.5} toneMapped={false} />
+            </mesh>
+            <pointLight position={[0, 7.9, 0]} color="#ff7a00" intensity={18} distance={16} />
         </group>
     );
 }
@@ -225,7 +239,7 @@ function Hotspots({
     onSelectSolution,
     hintLabel,
 }: CitySceneProps) {
-    const radius = 7.5;
+    const radius = 8.2;
 
     return (
         <group>
@@ -237,44 +251,52 @@ function Hotspots({
 
                 return (
                     <group key={solution.id} position={[x, 0.15, z]}>
-                        <mesh position={[0, 1.1, 0]}>
-                            <cylinderGeometry args={[0.015, 0.015, 2.2, 6]} />
+                        <mesh position={[0, 1.2, 0]}>
+                            <cylinderGeometry args={[0.012, 0.012, 2.4, 6]} />
                             <meshBasicMaterial
                                 color="#ffb166"
                                 transparent
-                                opacity={active ? 0.95 : 0.55}
+                                opacity={active ? 0.95 : 0.4}
                                 toneMapped={false}
                             />
                         </mesh>
-                        <mesh position={[0, 2.3, 0]}>
-                            <sphereGeometry args={[active ? 0.1 : 0.07, 14, 14]} />
+                        <mesh position={[0, 2.45, 0]}>
+                            <sphereGeometry args={[active ? 0.1 : 0.065, 14, 14]} />
                             <meshBasicMaterial color={active ? '#ffffff' : '#ffb166'} toneMapped={false} />
                         </mesh>
                         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.02, 0]}>
-                            <ringGeometry args={[0.28, 0.34, 32]} />
+                            <ringGeometry args={[0.26, 0.31, 32]} />
                             <meshBasicMaterial
                                 color="#ff9a3c"
                                 transparent
-                                opacity={active ? 0.95 : 0.45}
+                                opacity={active ? 0.95 : 0.35}
                                 side={THREE.DoubleSide}
                                 toneMapped={false}
                             />
                         </mesh>
-                        <Html position={[0, 2.72, 0]} center zIndexRange={[15, 0]}>
+                        <Html position={[0, 2.85, 0]} center zIndexRange={[15, 0]}>
                             <button
                                 type="button"
                                 onClick={() => onSelectSolution(index)}
                                 aria-label={`${solution.title} - ${hintLabel}`}
-                                className={`pointer-events-auto flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md transition-all duration-300 ${
-                                    active
-                                        ? 'border-primary bg-primary text-white shadow-[0_0_24px_rgba(255,122,0,0.65)]'
-                                        : 'border-white/20 bg-black/55 text-gray-100 hover:border-primary/70 hover:bg-black/75'
-                                }`}
+                                className="group pointer-events-auto relative flex h-7 w-7 items-center justify-center"
                             >
-                                <span className="font-mono text-[10px] opacity-70">
+                                <span
+                                    className={`flex h-7 w-7 items-center justify-center rounded-full border font-mono text-[10px] backdrop-blur-md transition-all duration-300 ${
+                                        active
+                                            ? 'border-primary bg-primary text-white scale-110 shadow-[0_0_26px_rgba(255,122,0,0.75)]'
+                                            : 'border-white/25 bg-black/50 text-gray-200 group-hover:border-primary/80 group-hover:bg-black/75'
+                                    }`}
+                                >
                                     {String(index + 1).padStart(2, '0')}
                                 </span>
-                                <span>{solution.title}</span>
+                                <span
+                                    className={`pointer-events-none absolute left-full ml-2 whitespace-nowrap rounded-full border border-white/15 bg-black/65 px-2.5 py-1 text-[10px] font-medium text-white backdrop-blur-md transition-opacity duration-200 ${
+                                        active ? 'opacity-100' : 'opacity-0 group-hover:opacity-100'
+                                    }`}
+                                >
+                                    {solution.title}
+                                </span>
                             </button>
                         </Html>
                     </group>
@@ -294,19 +316,19 @@ export default function CityScene(props: CitySceneProps) {
             <directionalLight position={[-8, 6, -7]} intensity={1.4} color="#4b8dff" />
             <pointLight position={[0, 4, 0]} intensity={12} color="#ff7a00" distance={18} />
 
-            {/* Floating data platform */}
+            {/* Data platform */}
             <mesh position={[0, -0.16, 0]}>
-                <cylinderGeometry args={[10.2, 10.6, 0.32, 64]} />
-                <meshStandardMaterial color="#07080c" metalness={0.88} roughness={0.35} />
+                <cylinderGeometry args={[15.5, 16.2, 0.32, 64]} />
+                <meshStandardMaterial color="#05060a" metalness={0.88} roughness={0.32} />
             </mesh>
-            <mesh position={[0, -0.5, 0]}>
-                <cylinderGeometry args={[10.35, 9.6, 0.36, 64]} />
-                <meshStandardMaterial color="#120d08" metalness={0.8} roughness={0.5} emissive="#ff7a00" emissiveIntensity={0.18} />
+            <mesh position={[0, -0.52, 0]}>
+                <cylinderGeometry args={[15.8, 14.8, 0.4, 64]} />
+                <meshStandardMaterial color="#120d08" metalness={0.8} roughness={0.5} emissive="#ff7a00" emissiveIntensity={0.16} />
             </mesh>
-            {[3.2, 5.6, 7.9, 9.7].map((r) => (
+            {[3.2, 5.6, 8.0, 10.8, 13.8].map((r) => (
                 <mesh key={r} position={[0, 0.015, 0]} rotation={[-Math.PI / 2, 0, 0]}>
                     <ringGeometry args={[r, r + 0.035, 96]} />
-                    <meshBasicMaterial color="#ff9a3c" transparent opacity={r > 9 ? 0.5 : 0.22} toneMapped={false} />
+                    <meshBasicMaterial color="#ff9a3c" transparent opacity={r > 10 ? 0.28 : 0.18} toneMapped={false} />
                 </mesh>
             ))}
 

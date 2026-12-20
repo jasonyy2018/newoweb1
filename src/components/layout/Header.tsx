@@ -79,6 +79,119 @@ export default function Header() {
         return pathname.startsWith(href);
     };
 
+    // Full-bleed immersive home: minimal floating brand + full-screen menu only.
+    if (pathname === '/') {
+        return (
+            <>
+                <header className="fixed top-0 inset-x-0 z-50 p-4 sm:p-6 pointer-events-none">
+                    <div className="flex items-center justify-between">
+                        <Link
+                            href="/"
+                            className="pointer-events-auto flex items-center gap-2.5 rounded-full glass-card px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
+                            <div className="relative w-7 h-7 overflow-hidden rounded-lg border border-white/15 bg-white/5">
+                                <Image
+                                    src="/logo.png"
+                                    alt="WSAI Logo"
+                                    width={28}
+                                    height={28}
+                                    className="object-cover w-full h-full"
+                                    priority
+                                />
+                            </div>
+                            <span className="text-white font-semibold text-sm tracking-tight pr-1">
+                                WSAI
+                            </span>
+                        </Link>
+
+                        <div className="pointer-events-auto flex items-center gap-2">
+                            <div className="hidden sm:flex items-center rounded-full glass-card px-3 py-1.5">
+                                <LanguageSwitcher />
+                            </div>
+                            <button
+                                ref={menuButtonRef}
+                                type="button"
+                                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                                aria-label={isMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+                                aria-expanded={isMenuOpen}
+                                aria-controls="home-navigation"
+                                className="inline-flex items-center gap-2 rounded-full glass-card-strong px-4 py-2 text-xs font-semibold tracking-wide text-white hover:border-primary/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                            >
+                                {isMenuOpen ? <X size={15} /> : <Menu size={15} />}
+                                <span>{isMenuOpen ? 'Close' : 'Menu'}</span>
+                            </button>
+                        </div>
+                    </div>
+                </header>
+
+                {/* Full-screen menu overlay */}
+                <div
+                    className={`fixed inset-0 z-40 bg-[#050506]/95 backdrop-blur-2xl transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+                        isMenuOpen
+                            ? 'opacity-100 visible pointer-events-auto'
+                            : 'opacity-0 invisible pointer-events-none'
+                    }`}
+                >
+                    <nav
+                        id="home-navigation"
+                        ref={mobileNavRef}
+                        aria-label="Main navigation"
+                        className="h-full container mx-auto px-6 sm:px-10 pt-24 pb-10 flex flex-col justify-center"
+                    >
+                        <div className="grid lg:grid-cols-2 gap-10 items-end">
+                            <div className="flex flex-col">
+                                {navItems.map((item, idx) => (
+                                    <Link
+                                        key={item.href}
+                                        href={item.href}
+                                        onClick={() => setIsMenuOpen(false)}
+                                        style={{
+                                            transitionDelay: isMenuOpen ? `${Math.min(idx * 45, 300)}ms` : '0ms',
+                                        }}
+                                        className={`group flex items-baseline gap-4 sm:gap-6 border-b border-white/10 py-3.5 sm:py-4 text-2xl sm:text-4xl font-semibold tracking-tight transition-all duration-500 ${
+                                            isMenuOpen ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-4'
+                                        } ${
+                                            isActive(item.href)
+                                                ? 'text-primary'
+                                                : 'text-white hover:text-primary'
+                                        }`}
+                                    >
+                                        <span className="font-mono text-[10px] sm:text-xs text-gray-500">
+                                            {String(idx + 1).padStart(2, '0')}
+                                        </span>
+                                        {item.label}
+                                    </Link>
+                                ))}
+                            </div>
+
+                            <div className="lg:pb-2">
+                                <p className="text-xs uppercase tracking-[0.3em] text-primary mb-4">
+                                    WSAI · Enterprise AI
+                                </p>
+                                <p className="text-sm text-gray-400 leading-relaxed max-w-sm mb-8">
+                                    {t('hero_desc')}
+                                </p>
+                                <div className="flex flex-wrap items-center gap-4">
+                                    <Link
+                                        href="/contact"
+                                        onClick={() => setIsMenuOpen(false)}
+                                        className="btn-glow inline-flex items-center gap-1.5 rounded-full bg-white px-6 py-3 text-sm font-semibold text-[#0d0d0e] hover:bg-gray-100"
+                                    >
+                                        <span>{t('consult')}</span>
+                                        <ArrowUpRight size={16} />
+                                    </Link>
+                                    <div className="sm:hidden">
+                                        <LanguageSwitcher />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </nav>
+                </div>
+            </>
+        );
+    }
+
     return (
         <>
             <a

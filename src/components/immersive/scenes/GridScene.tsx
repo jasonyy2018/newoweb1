@@ -68,6 +68,31 @@ function PulseDot({
 export default function GridScene() {
     const groupRef = useRef<THREE.Group>(null);
 
+    const atmosphereMaterial = useMemo(
+        () =>
+            new THREE.ShaderMaterial({
+                vertexShader: `
+                    varying vec3 vNormal;
+                    void main() {
+                        vNormal = normalize(normalMatrix * normal);
+                        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    }
+                `,
+                fragmentShader: `
+                    varying vec3 vNormal;
+                    void main() {
+                        float intensity = pow(0.72 - dot(vNormal, vec3(0.0, 0.0, 1.0)), 3.0);
+                        gl_FragColor = vec4(vec3(1.0, 0.52, 0.2) * intensity, intensity * 0.9);
+                    }
+                `,
+                blending: THREE.AdditiveBlending,
+                side: THREE.BackSide,
+                transparent: true,
+                depthWrite: false,
+            }),
+        []
+    );
+
     const { arcs, cityPositions } = useMemo(() => {
         const positions = CITIES.map((city) => latLonToVec3(city.lat, city.lon, GLOBE_RADIUS * 1.005));
         const hub = positions[0];
@@ -107,28 +132,24 @@ export default function GridScene() {
                 <mesh>
                     <sphereGeometry args={[GLOBE_RADIUS, 64, 48]} />
                     <meshStandardMaterial
-                        color="#070b13"
-                        emissive="#08182c"
-                        emissiveIntensity={0.65}
-                        metalness={0.7}
-                        roughness={0.32}
+                        color="#050a12"
+                        emissive="#0a1c33"
+                        emissiveIntensity={0.7}
+                        metalness={0.82}
+                        roughness={0.26}
                     />
                 </mesh>
 
                 {/* Latitude / longitude wireframe */}
                 <mesh>
                     <sphereGeometry args={[GLOBE_RADIUS * 1.001, 32, 20]} />
-                    <meshBasicMaterial color="#3a7ca5" wireframe transparent opacity={0.2} toneMapped={false} />
+                    <meshBasicMaterial color="#3a7ca5" wireframe transparent opacity={0.17} toneMapped={false} />
                 </mesh>
 
-                {/* Atmosphere rims */}
-                <mesh scale={1.045}>
+                {/* Fresnel atmosphere rim */}
+                <mesh scale={1.16}>
                     <sphereGeometry args={[GLOBE_RADIUS, 48, 32]} />
-                    <meshBasicMaterial color="#ff7a00" transparent opacity={0.05} side={THREE.BackSide} />
-                </mesh>
-                <mesh scale={1.12}>
-                    <sphereGeometry args={[GLOBE_RADIUS, 32, 24]} />
-                    <meshBasicMaterial color="#3b82f6" transparent opacity={0.04} side={THREE.BackSide} />
+                    <primitive object={atmosphereMaterial} attach="material" />
                 </mesh>
 
                 {/* City nodes */}
@@ -149,10 +170,10 @@ export default function GridScene() {
                         )}
                         <Html center zIndexRange={[10, 0]}>
                             <span
-                                className={`pointer-events-none whitespace-nowrap font-mono tracking-wider ${
+                                className={`pointer-events-none whitespace-nowrap font-mono tracking-wider transition-opacity ${
                                     index === 0
                                         ? 'text-[10px] font-semibold text-primary'
-                                        : 'text-[8px] text-white/45'
+                                        : 'text-[8px] text-white/35'
                                 }`}
                             >
                                 {CITIES[index].name}
