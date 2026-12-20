@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { Link } from '@/i18n/routing';
-import { ArrowRight, MousePointer2 } from 'lucide-react';
+import { MousePointer2 } from 'lucide-react';
 import type { ExperienceData } from './types';
 
 function supportsWebGL(): boolean {
@@ -36,31 +36,41 @@ function StageFallback({ data }: { data: ExperienceData }) {
                 aria-hidden="true"
                 className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.6)_100%)]"
             />
-            <div className="absolute left-4 right-4 bottom-24 sm:left-10 sm:bottom-28 z-10 max-w-md">
+            <div className="absolute left-4 right-4 bottom-24 sm:left-10 sm:bottom-28 z-10 max-w-[30rem]">
                 <div className="animate-fade-up">
-                    <p className="text-[10px] font-semibold uppercase tracking-[0.32em] text-primary mb-2.5">
+                    <p className="mb-3 flex items-center gap-2.5 text-[11px] font-medium text-white/60">
+                        <span aria-hidden="true" className="h-px w-5 bg-primary" />
                         {scene.eyebrow}
                     </p>
-                    <h1 className="text-[1.7rem] leading-[1.08] sm:text-4xl lg:text-[2.75rem] font-semibold tracking-[-0.03em] mb-2.5 text-balance">
-                        <span className="text-shimmer">{scene.titleLine1}</span>
-                        {scene.titleLine2 && (
-                            <span className="block text-gradient-primary mt-0.5">{scene.titleLine2}</span>
+                    <h1 className="mb-3 text-balance">
+                        {scene.titleLine2 ? (
+                            <>
+                                <span className="mb-1.5 block text-base font-medium tracking-[-0.01em] text-white/60 sm:text-lg">
+                                    {scene.titleLine1}
+                                </span>
+                                <span className="block text-[2rem] font-semibold leading-[1.02] tracking-[-0.035em] text-white sm:text-[2.6rem] lg:text-[3.1rem]">
+                                    {scene.titleLine2}
+                                </span>
+                            </>
+                        ) : (
+                            <span className="block text-[2rem] font-semibold leading-[1.04] tracking-[-0.035em] text-white sm:text-[2.6rem] lg:text-[3.1rem]">
+                                {scene.titleLine1}
+                            </span>
                         )}
                     </h1>
-                    <p className="text-xs sm:text-sm text-gray-300/85 leading-relaxed max-w-sm mb-4 text-pretty hidden sm:block">
+                    <p className="mb-5 hidden max-w-[26rem] text-sm leading-relaxed text-white/65 text-pretty sm:block">
                         {scene.description}
                     </p>
-                    <div className="flex flex-wrap items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-4">
                         <Link
                             href={data.primaryCta.href}
-                            className="btn-glow inline-flex items-center justify-center gap-2 rounded-full bg-white px-5 py-2.5 text-xs sm:text-sm font-semibold text-[#0d0d0e] hover:bg-gray-100"
+                            className="inline-flex items-center justify-center rounded-full bg-white px-5 py-2.5 text-xs font-semibold text-[#0d0d0e] transition-colors hover:bg-white/90 sm:text-sm"
                         >
                             {data.primaryCta.label}
-                            <ArrowRight size={15} />
                         </Link>
                         <Link
                             href={data.secondaryCta.href}
-                            className="inline-flex items-center justify-center rounded-full glass-card-strong px-5 py-2.5 text-xs sm:text-sm font-semibold text-white hover:bg-white/10 transition-colors"
+                            className="inline-flex items-center px-1 py-2 text-xs font-medium text-white/75 underline decoration-white/20 underline-offset-[6px] transition-colors hover:text-white hover:decoration-primary sm:text-sm"
                         >
                             {data.secondaryCta.label}
                         </Link>
