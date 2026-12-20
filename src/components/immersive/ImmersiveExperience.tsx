@@ -27,10 +27,39 @@ import GridScene from './scenes/GridScene';
 const SCENE_KEYS = ['city', 'core', 'grid'] as const;
 
 // Subjects are framed right of centre (target shifted left) to leave room for the caption.
+// Scene 0 (Shanghai skyline) is a fixed waterfront vantage: orbit is clamped and
+// the "auto rotate" control becomes a slow cinematic drift instead of a full spin.
 const CAMERA_PRESETS = [
-    { pos: new THREE.Vector3(-1.9, 6.4, 19.8), target: new THREE.Vector3(-1.9, 2.4, 0), min: 8, max: 28, autoSpeed: 0.3 },
-    { pos: new THREE.Vector3(-1.0, 0.7, 9.2), target: new THREE.Vector3(-1.0, 0.1, 0), min: 5, max: 12, autoSpeed: 0.55 },
-    { pos: new THREE.Vector3(-1.35, 1.2, 9.8), target: new THREE.Vector3(-1.35, 0.05, 0), min: 5, max: 13, autoSpeed: 0.4 },
+    {
+        pos: new THREE.Vector3(-1.6, 3.25, 13.6),
+        target: new THREE.Vector3(-1.6, 2.2, -1.4),
+        min: 9.5,
+        max: 26,
+        autoSpeed: 0.3,
+        azimuthLimit: 0.42 as number | null,
+        minPolar: Math.PI * 0.3,
+        maxPolar: Math.PI * 0.492,
+    },
+    {
+        pos: new THREE.Vector3(-1.0, 0.7, 9.2),
+        target: new THREE.Vector3(-1.0, 0.1, 0),
+        min: 5,
+        max: 12,
+        autoSpeed: 0.55,
+        azimuthLimit: null as number | null,
+        minPolar: Math.PI * 0.16,
+        maxPolar: Math.PI * 0.48,
+    },
+    {
+        pos: new THREE.Vector3(-1.35, 1.2, 9.8),
+        target: new THREE.Vector3(-1.35, 0.05, 0),
+        min: 5,
+        max: 13,
+        autoSpeed: 0.4,
+        azimuthLimit: null as number | null,
+        minPolar: Math.PI * 0.16,
+        maxPolar: Math.PI * 0.48,
+    },
 ] as const;
 
 const GRAIN_BACKGROUND =
@@ -47,24 +76,55 @@ const LOOK_TARGET = new THREE.Vector3();
 function CameraRig({
     scene,
     zoomFactorRef,
+    autoRotate,
 }: {
     scene: number;
     zoomFactorRef: React.MutableRefObject<number>;
+    autoRotate: boolean;
 }) {
     const camera = useThree((state) => state.camera);
     const controls = useThree((state) => state.controls) as unknown as OrbitLike | null;
+    const size = useThree((state) => state.size);
     const animating = useRef(true);
     const pointer = useRef({ x: 0, y: 0 });
     const smoothed = useRef({ x: 0, y: 0 });
     const dragging = useRef(false);
+    const sway = useRef(new THREE.Vector3());
     const preset = CAMERA_PRESETS[scene];
-    const goalPos = useMemo(() => preset.pos.clone(), [preset]);
-    const goalTarget = useMemo(() => preset.target.clone(), [preset]);
+    const aspect = size.width / Math.max(1, size.height);
+
+    // Scene 0 is a wide waterfront panorama: on portrait screens centre the
+    // landmark cluster and pull back so Oriental Pearl, Shanghai Tower and the
+    // Jin Mao / SWFC pair all stay in frame.
+    const goalPos = useMemo(() => {
+        if (scene !== 0) return preset.pos.clone();
+        const pos = preset.pos.clone();
+        if (aspect < 1) {
+            const targetX = -0.35;
+            const distScale = THREE.MathUtils.clamp(1.1 / aspect, 1, 1.65);
+            pos.x = targetX;
+            pos.y = preset.pos.y + 0.4;
+            pos.z = preset.pos.z * distScale;
+        }
+        return pos;
+    }, [scene, preset, aspect]);
+    const goalTarget = useMemo(() => {
+        const target = preset.target.clone();
+        if (scene === 0 && aspect < 1) {
+            target.x = -0.35;
+            target.y = preset.target.y + 0.15;
+        }
+        return target;
+    }, [scene, preset, aspect]);
 
     useEffect(() => {
         animating.current = true;
         zoomFactorRef.current = 1;
     }, [scene, zoomFactorRef]);
+
+    useEffect(() => {
+        animating.current = true;
+    }, [goalPos, goalTarget]);
 
     useEffect(() => {
         const onMove = (event: PointerEvent) => {
@@ -90,7 +150,7 @@ function CameraRig({
         };
     }, []);
 
-    useFrame((_, delta) => {
+    useFrame(({ clock }, delta) => {
         if (!controls) return;
 
         const goalX = dragging.current ? 0 : pointer.current.x;
@@ -100,6 +160,10 @@ function CameraRig({
         smoothed.current.y += (goalY - smoothed.current.y) * pEase;
 
         if (animating.current) {
+            if (sway.current.lengthSq() > 0) {
+                camera.position.sub(sway.current);
+                sway.current.set(0, 0, 0);
+            }
             const a = 1 - Math.exp(-delta * 2.4);
             camera.position.lerp(goalPos, a);
             controls.target.lerp(goalTarget, a);
@@ -130,6 +194,24 @@ function CameraRig({
             zoomFactorRef.current = THREE.MathUtils.lerp(zoomFactorRef.current, 1, f);
         }
         controls.update();
+
+        // Scene 0: replace a full orbit with a slow riverside drift so the
+        // skyline composition stays photographic. Remove the previous offset
+        // before adding the new one so OrbitControls never accumulates it.
+        if (scene === 0) {
+            camera.position.sub(sway.current);
+            if (autoRotate && !dragging.current) {
+                const t = clock.elapsedTime;
+                sway.current.set(
+                    Math.sin(t * 0.11) * 0.55,
+                    Math.sin(t * 0.083) * 0.1,
+                    Math.sin(t * 0.07) * 0.3
+                );
+            } else {
+                sway.current.set(0, 0, 0);
+            }
+            camera.position.add(sway.current);
+        }
     });
 
     return null;
@@ -310,7 +392,7 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
                         {scene === 1 && <CoreScene quality={quality} />}
                         {scene === 2 && <GridScene />}
 
-                        <CameraRig scene={scene} zoomFactorRef={zoomFactorRef} />
+                        <CameraRig scene={scene} zoomFactorRef={zoomFactorRef} autoRotate={autoRotate} />
 
                         <OrbitControls
                             makeDefault
@@ -319,12 +401,14 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
                             enableDamping
                             dampingFactor={0.07}
                             rotateSpeed={0.5}
-                            autoRotate={autoRotate && selectedSolution === null}
+                            autoRotate={autoRotate && selectedSolution === null && scene !== 0}
                             autoRotateSpeed={preset.autoSpeed}
                             minDistance={preset.min}
                             maxDistance={preset.max}
-                            minPolarAngle={Math.PI * 0.16}
-                            maxPolarAngle={Math.PI * 0.48}
+                            minAzimuthAngle={preset.azimuthLimit !== null ? -preset.azimuthLimit : -Infinity}
+                            maxAzimuthAngle={preset.azimuthLimit !== null ? preset.azimuthLimit : Infinity}
+                            minPolarAngle={preset.minPolar}
+                            maxPolarAngle={preset.maxPolar}
                         />
 
                         {quality === 'high' && (
@@ -502,7 +586,7 @@ export default function ImmersiveExperience({ data }: { data: ExperienceData }) 
                                     key={item.label}
                                     type="button"
                                     onClick={() => switchScene(index)}
-                                    className={`relative inline-flex items-center gap-2 rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors sm:px-4 sm:text-xs ${
+                                    className={`relative inline-flex items-center gap-2 whitespace-nowrap rounded-full px-3 py-1.5 text-[11px] font-medium transition-colors sm:px-4 sm:text-xs ${
                                         scene === index
                                             ? 'bg-white/10 text-white'
                                             : 'text-white/50 hover:text-white'
