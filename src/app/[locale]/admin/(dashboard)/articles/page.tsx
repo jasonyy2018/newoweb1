@@ -1,25 +1,30 @@
 import { requireAdminAuth } from '@/lib/auth';
-import AdminNav from '@/components/admin/AdminNav';
 import ArticleCmsClient from '@/components/admin/ArticleCmsClient';
 import { getAdminArticlesAction } from '@/app/actions/articles';
+import { getArticleLocaleSummaries } from '@/lib/articles';
 
 export default async function AdminArticlesPage({
     params,
+    searchParams,
 }: {
     params: Promise<{ locale: string }>;
+    searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
     const { locale } = await params;
+    const sp = await searchParams;
     await requireAdminAuth(locale);
 
     const res = await getAdminArticlesAction(locale);
     const initialArticles = res.data || [];
+    const localeSummaries = getArticleLocaleSummaries();
+    const autoNew = sp.new === '1';
 
     return (
-        <div className="min-h-screen bg-slate-50">
-            <AdminNav currentTab="articles" locale={locale} />
-            <main className="container mx-auto px-4 py-8">
-                <ArticleCmsClient initialArticles={initialArticles} locale={locale} />
-            </main>
-        </div>
+        <ArticleCmsClient
+            initialArticles={initialArticles}
+            locale={locale}
+            localeSummaries={localeSummaries}
+            autoNew={autoNew}
+        />
     );
 }

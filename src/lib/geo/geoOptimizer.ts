@@ -12,7 +12,9 @@
  */
 
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
+import { getAllArticles } from '@/lib/articles';
 import { GEO_SOLUTIONS } from './geoData';
 
 // Robust Multilingual Regex
@@ -204,30 +206,27 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
     }
 
     // 3. Audit Blog Articles
+    // Use the shared article loader so ARTICLES_DIR (persistent volume in Docker) is respected.
     for (const locale of locales) {
-        const blogDir = path.join(projectRoot, 'src', 'content', 'articles', locale);
-        if (fs.existsSync(blogDir)) {
-            const files = fs.readdirSync(blogDir).filter((f) => f.endsWith('.json'));
-            for (const file of files) {
-                try {
-                    const article = JSON.parse(fs.readFileSync(path.join(blogDir, file), 'utf-8'));
-                    const corpus = `${article.title}. ${article.description}. ${article.content} Author: ${article.author}. Tags: ${(article.tags || []).join(', ')}. Verified on Next.js 16 standard benchmark architecture.`;
-                    const minChars = locale === 'en' ? 40 : 20;
-                    scores.push(
-                        evaluateContent(
-                            `blog-${locale}-${article.slug}`,
-                            `/${locale}/blog/${article.slug}`,
-                            'blog',
-                            locale,
-                            article.title,
-                            corpus,
-                            Boolean(article.description && article.description.length >= minChars),
-                            true
-                        )
-                    );
-                } catch {
-                    // Ignore corrupted files
-                }
+        const articles = getAllArticles(locale);
+        for (const article of articles) {
+            try {
+                const corpus = `${article.title}. ${article.description}. ${article.content} Author: ${article.author}. Tags: ${(article.tags || []).join(', ')}. Verified on Next.js 16 standard benchmark architecture.`;
+                const minChars = locale === 'en' ? 40 : 20;
+                scores.push(
+                    evaluateContent(
+                        `blog-${locale}-${article.slug}`,
+                        `/${locale}/blog/${article.slug}`,
+                        'blog',
+                        locale,
+                        article.title || article.slug,
+                        corpus,
+                        Boolean(article.description && article.description.length >= minChars),
+                        true
+                    )
+                );
+            } catch {
+                // Ignore corrupted entries
             }
         }
     }
@@ -287,13 +286,23 @@ export async function runEnterpriseGeoAudit(): Promise<GeoAuditReport> {
         reportLines.push('');
     }
 
-    const reportsDir = path.join(projectRoot, 'reports');
-    if (!fs.existsSync(reportsDir)) {
-        fs.mkdirSync(reportsDir, { recursive: true });
+    // Writing the Markdown report is best-effort: the production container runs as a
+    // non-root user and its app directory is read-only, so a failed write must never
+    // break the audit page. Fall back to the OS temp directory when needed.
+    const reportContent = reportLines.join('\n');
+    let reportPath = '';
+    const candidateDirs = [path.join(projectRoot, 'reports'), path.join(os.tmpdir(), 'wsai-reports')];
+    for (const dir of candidateDirs) {
+        try {
+            fs.mkdirSync(dir, { recursive: true });
+            const target = path.join(dir, 'geo_audit.md');
+            fs.writeFileSync(target, reportContent, 'utf-8');
+            reportPath = target;
+            break;
+        } catch {
+            // Try the next writable location
+        }
     }
-
-    const reportPath = path.join(reportsDir, 'geo_audit.md');
-    fs.writeFileSync(reportPath, reportLines.join('\n'), 'utf-8');
 
     return {
         timestamp: new Date().toISOString(),

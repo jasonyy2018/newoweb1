@@ -22,6 +22,7 @@ export interface SubmitConsultationResult {
 
 function revalidateConsultations() {
     for (const locale of ['zh', 'en', 'ja']) {
+        revalidatePath(`/${locale}/admin`);
         revalidatePath(`/${locale}/admin/consultations`);
     }
 }

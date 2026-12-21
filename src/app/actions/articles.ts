@@ -4,7 +4,7 @@ import fs from 'fs';
 import path from 'path';
 import { revalidatePath } from 'next/cache';
 import { verifyAdminAuth } from '@/lib/auth';
-import { getArticlesDirectory } from '@/lib/articles';
+import { getArticleGeoStatus, getArticlesDirectory } from '@/lib/articles';
 import { sanitizeArticleHtml } from '@/lib/sanitize';
 
 function sanitizeSlug(slug: string): string {
@@ -49,13 +49,15 @@ export async function getAdminArticlesAction(locale: string = 'en'): Promise<{
         }
 
         const files = fs.readdirSync(dir).filter((f) => f.endsWith('.json'));
-        const minChars = locale === 'en' ? 40 : 20;
 
         const articles: AdminArticleItem[] = files.map((file) => {
             const content = fs.readFileSync(path.join(dir, file), 'utf-8');
             const data = JSON.parse(content);
             const desc = data.description || '';
-            const isReady = desc.trim().length >= minChars && Boolean(data.image) && (data.tags || []).length > 0;
+            const geoStatus = getArticleGeoStatus(
+                { description: desc, image: data.image || '', tags: data.tags || [] },
+                locale
+            );
 
             return {
                 id: data.id || file.replace('.json', ''),
@@ -68,12 +70,7 @@ export async function getAdminArticlesAction(locale: string = 'en'): Promise<{
                 tags: data.tags || [],
                 image: data.image || '',
                 locale,
-                geoStatus: {
-                    isReady,
-                    charCount: desc.trim().length,
-                    hasImage: Boolean(data.image),
-                    hasTags: (data.tags || []).length > 0,
-                },
+                geoStatus,
             };
         });
 
@@ -121,6 +118,14 @@ export async function saveAdminArticleAction(
             return { success: false, error: 'Invalid slug.' };
         }
         const filePath = path.join(dir, `${safeSlug}.json`);
+        if (!article.id && fs.existsSync(filePath)) {
+            return { success: false, error: `Slug "${safeSlug}" already exists. Choose another slug or edit the existing article.` };
+        }
+
+        const parsedDate = article.date ? new Date(article.date) : new Date();
+        if (Number.isNaN(parsedDate.getTime())) {
+            return { success: false, error: 'Invalid publish date.' };
+        }
 
         const payload = {
             id: article.id || `${locale}-${safeSlug}`,
@@ -129,7 +134,7 @@ export async function saveAdminArticleAction(
             description: article.description.trim(),
             content: sanitizeArticleHtml(article.content),
             author: article.author.trim() || 'WSAI Team',
-            date: article.date || new Date().toISOString(),
+            date: parsedDate.toISOString(),
             tags: article.tags || [],
             image: article.image || '',
         };
@@ -139,6 +144,8 @@ export async function saveAdminArticleAction(
         // Revalidate frontend paths
         revalidatePath(`/${locale}/blog`);
         revalidatePath(`/${locale}/blog/${safeSlug}`);
+        revalidatePath(`/${locale}/admin`);
+        revalidatePath(`/${locale}/admin/articles`);
         revalidatePath(`/llms.txt`);
         revalidatePath(`/llms-full.txt`);
 
@@ -170,7 +177,11 @@ export async function deleteAdminArticleAction(
         }
 
         revalidatePath(`/${locale}/blog`);
+        revalidatePath(`/${locale}/blog/${safeSlug}`);
+        revalidatePath(`/${locale}/admin`);
+        revalidatePath(`/${locale}/admin/articles`);
         revalidatePath(`/llms.txt`);
+        revalidatePath(`/llms-full.txt`);
 
         return { success: true };
     } catch (e: unknown) {

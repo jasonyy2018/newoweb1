@@ -1,5 +1,4 @@
 import { requireAdminAuth } from '@/lib/auth';
-import AdminNav from '@/components/admin/AdminNav';
 import ImageHealthClient from '@/components/admin/ImageHealthClient';
 import { auditImagesAction } from '@/app/actions/images';
 
@@ -19,12 +18,5 @@ export default async function AdminImagesPage({
         items: [],
     };
 
-    return (
-        <div className="min-h-screen bg-slate-50">
-            <AdminNav currentTab="images" locale={locale} />
-            <main className="container mx-auto px-4 py-8">
-                <ImageHealthClient initialData={initialData} />
-            </main>
-        </div>
-    );
+    return <ImageHealthClient initialData={initialData} />;
 }

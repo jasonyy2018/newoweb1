@@ -157,17 +157,19 @@ export default async function LocaleLayout({
                         <Footer />
                     </ConditionalLayout>
 
-                    <ConsentAnalytics
-                        adsEnabled={adsEnabled}
-                        matomoEnabled={matomoEnabled}
-                        messages={{
-                            text: tConsent('text'),
-                            accept: tConsent('accept'),
-                            decline: tConsent('decline'),
-                            privacy: tConsent('privacy'),
-                            privacyHref: localizedPath(locale, '/privacy'),
-                        }}
-                    />
+                    <ConditionalLayout excludePaths={['/admin']}>
+                        <ConsentAnalytics
+                            adsEnabled={adsEnabled}
+                            matomoEnabled={matomoEnabled}
+                            messages={{
+                                text: tConsent('text'),
+                                accept: tConsent('accept'),
+                                decline: tConsent('decline'),
+                                privacy: tConsent('privacy'),
+                                privacyHref: localizedPath(locale, '/privacy'),
+                            }}
+                        />
+                    </ConditionalLayout>
                 </NextIntlClientProvider>
             </body>
         </html>

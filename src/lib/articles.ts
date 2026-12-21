@@ -55,6 +55,47 @@ export function getAllArticles(locale: string): Article[] {
     });
 }
 
+export function getArticleMinDescriptionChars(locale: string): number {
+    return locale === 'en' ? 40 : 20;
+}
+
+export interface ArticleGeoStatus {
+    isReady: boolean;
+    charCount: number;
+    hasImage: boolean;
+    hasTags: boolean;
+}
+
+export function getArticleGeoStatus(
+    article: Pick<Article, 'description' | 'image' | 'tags'>,
+    locale: string
+): ArticleGeoStatus {
+    const desc = (article.description || '').trim();
+    const hasImage = Boolean(article.image);
+    const hasTags = (article.tags || []).length > 0;
+    return {
+        isReady: desc.length >= getArticleMinDescriptionChars(locale) && hasImage && hasTags,
+        charCount: desc.length,
+        hasImage,
+        hasTags,
+    };
+}
+
+export interface LocaleArticleSummary {
+    locale: string;
+    total: number;
+    ready: number;
+    needsWork: number;
+}
+
+export function getArticleLocaleSummaries(): LocaleArticleSummary[] {
+    return ['zh', 'en', 'ja'].map((locale) => {
+        const list = getAllArticles(locale);
+        const ready = list.filter((a) => getArticleGeoStatus(a, locale).isReady).length;
+        return { locale, total: list.length, ready, needsWork: list.length - ready };
+    });
+}
+
 export function getArticleBySlug(slug: string, locale: string): Article | null {
     if (!slug || !SAFE_SLUG_REGEX.test(slug)) {
         return null;

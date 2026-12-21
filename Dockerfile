@@ -37,6 +37,9 @@ COPY --from=builder /app/public ./public
 # Articles (source of truth for blog). Mount a persistent volume on ARTICLES_DIR in production.
 COPY --from=builder /app/src/content/articles ./data/articles
 
+# Locale message files are read at runtime by the GEO audit engine.
+COPY --from=builder --chown=nextjs:nodejs /app/messages ./messages
+
 # Set the correct permission for prerender cache
 RUN mkdir .next
 RUN chown nextjs:nodejs .next

@@ -17,7 +17,7 @@ export default function AdminLoginPage() {
         setError('');
         const result = await adminLogin(formData, locale);
         if (result.success) {
-            router.push('/admin/consultations');
+            router.push('/admin');
         } else {
             setError(result.error && result.error.startsWith('Too many') ? result.error : '用户名或密码错误');
             setLoading(false);
@@ -25,19 +25,19 @@ export default function AdminLoginPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-light p-4">
-            <div className="w-full max-w-md bg-white p-8 rounded-2xl shadow-2xl">
+        <div className="min-h-screen flex items-center justify-center bg-[#F5F2EC] p-4">
+            <div className="w-full max-w-md rounded-2xl border border-[#E8E2D8] bg-white p-8 shadow-[0_24px_60px_-36px_rgba(28,25,23,0.45)]">
                 <div className="text-center mb-10">
-                    <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center text-primary mx-auto mb-4">
-                        <Lock size={32} />
+                    <div className="w-14 h-14 bg-[#151412] rounded-2xl flex items-center justify-center text-[#FF7A00] mx-auto mb-5">
+                        <Lock size={26} />
                     </div>
-                    <h1 className="text-2xl font-bold text-dark">管理员登录</h1>
-                    <p className="text-gray-500">请输入您的凭据以访问后台</p>
+                    <h1 className="text-2xl font-black tracking-tight text-[#1C1917]">WSAI 管理后台</h1>
+                    <p className="mt-1.5 text-sm text-[#8B8378]">请输入管理员凭据以继续</p>
                 </div>
 
-                <form action={handleSubmit} className="space-y-6">
+                <form action={handleSubmit} className="space-y-5">
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">用户名</label>
+                        <label className="block text-xs font-bold text-[#57534E] mb-2">用户名</label>
                         <div className="relative">
                             <User className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
                             <input
@@ -51,7 +51,7 @@ export default function AdminLoginPage() {
                     </div>
 
                     <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-2">密码</label>
+                        <label className="block text-xs font-bold text-[#57534E] mb-2">密码</label>
                         <div className="relative">
                             <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" size={20} />
                             <input
@@ -65,7 +65,7 @@ export default function AdminLoginPage() {
                     </div>
 
                     {error && (
-                        <div className="text-red-500 text-sm bg-red-50 p-3 rounded-lg text-center font-medium">
+                        <div className="text-red-600 text-sm bg-red-50 border border-red-100 p-3 rounded-xl text-center font-medium">
                             {error}
                         </div>
                     )}
@@ -73,7 +73,7 @@ export default function AdminLoginPage() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className="w-full bg-primary text-white py-4 rounded-xl font-bold text-lg hover:bg-primary/90 transition-all shadow-lg flex items-center justify-center"
+                        className="w-full h-12 bg-[#FF7A00] text-white rounded-xl font-bold hover:bg-[#E86F00] transition-all shadow-[0_12px_26px_-14px_rgba(255,122,0,0.95)] flex items-center justify-center disabled:opacity-60"
                     >
                         {loading ? <Loader2 className="w-6 h-6 animate-spin" /> : '登录'}
                     </button>

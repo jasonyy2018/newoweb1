@@ -169,6 +169,10 @@
   .animate-marquee {
     animation: marquee 32s linear infinite;
   }
+
+  .animate-slide-in-right {
+    animation: slide-in-right 0.26s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
 }
 
 @keyframes shimmer {
@@ -228,6 +232,17 @@
   }
 }
 
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .reveal {
     opacity: 1;
@@ -236,7 +251,8 @@
   }
 
   .animate-fade-up,
-  .animate-fade-in {
+  .animate-fade-in,
+  .animate-slide-in-right {
     animation: none;
   }
 }
