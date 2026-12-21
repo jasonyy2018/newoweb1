@@ -76,7 +76,13 @@ export async function proxyAiChatRequest(
         return new Response('MaxKB service is not configured', { status: 503 });
     }
 
-    const target = new URL(`${baseUrl}${upstreamBasePath}/${segments.map((s) => encodeURIComponent(s)).join('/')}`);
+    const upstreamSegments =
+        upstreamBasePath === '/chat' && segments.length === 1 && segments[0] === 'favicon-v2.ico'
+            ? ['favicon.ico']
+            : segments;
+    const target = new URL(
+        `${baseUrl}${upstreamBasePath}/${upstreamSegments.map((s) => encodeURIComponent(s)).join('/')}`
+    );
     target.search = req.nextUrl.search;
 
     const headers = new Headers();
@@ -111,7 +117,7 @@ export async function proxyAiChatRequest(
         );
 
         if (upstream.status >= 400) {
-            console.warn('[chat-proxy] Upstream non-OK:', upstream.status, `${upstreamBasePath}/${segments[0]}`);
+            console.warn('[chat-proxy] Upstream non-OK:', upstream.status, `${upstreamBasePath}/${upstreamSegments[0]}`);
         }
 
         const responseHeaders = new Headers();
@@ -186,7 +192,7 @@ export async function proxyAiChatRequest(
                 if (parsed?.data && parsed.data.logo === './favicon.ico') {
                     // Cache-bust the favicon URL because a stale redirect for /chat/favicon.ico
                     // can be cached at the CDN edge independently of the origin.
-                    parsed.data.logo = './favicon.ico?v=2';
+                    parsed.data.logo = './favicon-v2.ico';
                     responseBody = JSON.stringify(parsed);
                 } else {
                     responseBody = raw;
@@ -196,7 +202,7 @@ export async function proxyAiChatRequest(
             }
         } else if (isChatDocument) {
             const raw = await upstream.text();
-            responseBody = raw.replace(/href="\/chat\/favicon\.ico"/g, 'href="/chat/favicon.ico?v=2"');
+            responseBody = raw.replace(/href="\/chat\/favicon\.ico"/g, 'href="/chat/favicon-v2.ico"');
         }
 
         return new Response(responseBody, {
