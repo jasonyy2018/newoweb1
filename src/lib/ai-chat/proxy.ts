@@ -173,7 +173,16 @@ export async function proxyAiChatRequest(
         let responseBody: BodyInit | null = upstream.body;
         const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
         const isProfileRequest =
-            method === 'GET' && upstreamBasePath === '/chat' && segments.join('/') === 'api/v3/profile';
+            method === 'GET' &&
+            upstreamBasePath === '/chat' &&
+            upstream.ok &&
+            contentType.includes('application/json') &&
+            (segments.join('/') === 'api/v3/profile' ||
+                (segments[0] === 'api' &&
+                    segments[1] === 'v3' &&
+                    segments[2] === 'application' &&
+                    segments.length === 5 &&
+                    segments[4] === 'profile'));
         const isChatDocument =
             method === 'GET' &&
             upstreamBasePath === '/chat' &&
@@ -181,22 +190,16 @@ export async function proxyAiChatRequest(
             contentType.includes('text/html') &&
             segments[0] !== 'api' &&
             segments[0] !== 'assets';
-        if (
-            isProfileRequest &&
-            upstream.ok &&
-            contentType.includes('application/json')
-        ) {
+        if (isProfileRequest) {
             const raw = await upstream.text();
             try {
-                const parsed = JSON.parse(raw) as { data?: { logo?: string } };
-                if (parsed?.data && parsed.data.logo === './favicon.ico') {
-                    // Cache-bust the favicon URL because a stale redirect for /chat/favicon.ico
-                    // can be cached at the CDN edge independently of the origin.
-                    parsed.data.logo = './favicon-v2.ico';
-                    responseBody = JSON.stringify(parsed);
-                } else {
-                    responseBody = raw;
-                }
+                // MaxKB defaults avatars and icons to ./favicon.ico; route them through a
+                // versioned path because a stale redirect for /chat/favicon.ico can be
+                // cached at the CDN edge independently of the origin.
+                const parsed: unknown = JSON.parse(raw, (_key, value: unknown) =>
+                    value === './favicon.ico' ? './favicon-v2.ico' : value
+                );
+                responseBody = JSON.stringify(parsed);
             } catch {
                 responseBody = raw;
             }
