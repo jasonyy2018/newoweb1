@@ -1133,7 +1133,18 @@
         "openText": "AI アシスタント",
         "closeText": "閉じる",
         "hideAria": "サイドタブに隠す",
-        "hideFloatingTitle": "サイドタブに隠す（右端をクリックで再表示）"
+        "hideFloatingTitle": "サイドタブに隠す（右端をクリックで再表示）",
+        "inputPlaceholder": "質問を入力し、Enter で送信...",
+        "sendAria": "メッセージを送信",
+        "newChat": "新しい会話を始める",
+        "thinking": "考え中...",
+        "errorGeneric": "メッセージを送信できませんでした。ネットワークを確認して再試行してください。",
+        "retry": "再試行",
+        "suggestion1": "WSAI はどのような企業向け AI ソリューションを提供していますか？",
+        "suggestion2": "社内ナレッジベース Q&A の導入期間はどのくらいですか？",
+        "suggestion3": "AI 技術サービスについて教えてください。",
+        "apiHint": "回答は AI により生成されたもので、参考情報です。",
+        "unavailable": "AI アシスタントは一時的に利用できません。後ほど再試行するか、担当者までお問い合わせください。"
     },
     "Experience": {
         "dock_city": "AIシティ",

@@ -1137,7 +1137,18 @@
         "openText": "AI 智能客服",
         "closeText": "收起客服",
         "hideAria": "隐藏至侧边栏",
-        "hideFloatingTitle": "隐藏至侧边栏（随时可从右侧唤出）"
+        "hideFloatingTitle": "隐藏至侧边栏（随时可从右侧唤出）",
+        "inputPlaceholder": "输入您的问题，按 Enter 发送...",
+        "sendAria": "发送消息",
+        "newChat": "重新开始对话",
+        "thinking": "正在思考...",
+        "errorGeneric": "消息发送失败，请检查网络后重试",
+        "retry": "重试",
+        "suggestion1": "WSAI 提供哪些企业 AI 解决方案？",
+        "suggestion2": "如何评估企业知识库问答的落地周期？",
+        "suggestion3": "可以介绍一下你们的 AI 技术服务吗？",
+        "apiHint": "回答由 AI 生成，仅供参考",
+        "unavailable": "AI 客服暂时不可用，请稍后再试或联系我们的顾问。"
     },
     "Experience": {
         "dock_city": "智算之城",

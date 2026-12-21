@@ -1,15 +1,52 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Bot, X, MessageSquare, RotateCw, Maximize2, Minimize2, Sparkles, ChevronLeft, EyeOff } from 'lucide-react';
+import {
+    AlertTriangle,
+    Bot,
+    ChevronLeft,
+    EyeOff,
+    Loader2,
+    Maximize2,
+    MessageSquare,
+    Minimize2,
+    RotateCw,
+    Send,
+    Sparkles,
+    X,
+} from 'lucide-react';
 
-const CHAT_IFRAME_URL = '/chat/dfacb5320257c918?mode=embed';
+interface PublicChatConfig {
+    enabled: boolean;
+    mode: 'embed' | 'api';
+    embedUrl: string | null;
+    title: string;
+    subtitle: string;
+    welcomeMessage: string;
+}
+
+interface ApiMessage {
+    role: 'user' | 'assistant';
+    content: string;
+}
+
+const FALLBACK_CONFIG: PublicChatConfig = {
+    enabled: true,
+    mode: 'embed',
+    embedUrl: '/chat/dfacb5320257c918?mode=embed',
+    title: '',
+    subtitle: '',
+    welcomeMessage: '',
+};
+
+const MAX_INPUT_CHARS = 4000;
 
 export default function AiChatWidget() {
     const pathname = usePathname();
     const t = useTranslations('Chat');
+    const [config, setConfig] = useState<PublicChatConfig | null>(null);
     const [isOpen, setIsOpen] = useState(false);
     const [isExpanded, setIsExpanded] = useState(false);
     const [isDocked, setIsDocked] = useState(false);
@@ -17,6 +54,40 @@ export default function AiChatWidget() {
     const [iframeKey, setIframeKey] = useState(0);
     const [isLoading, setIsLoading] = useState(true);
     const [isTimeout, setIsTimeout] = useState(false);
+
+    // Native API chat state
+    const [messages, setMessages] = useState<ApiMessage[]>([]);
+    const [input, setInput] = useState('');
+    const [isReplying, setIsReplying] = useState(false);
+    const [chatError, setChatError] = useState<string | null>(null);
+    const [pendingHistory, setPendingHistory] = useState<ApiMessage[] | null>(null);
+    const sessionRef = useRef(0);
+    const endRef = useRef<HTMLDivElement | null>(null);
+
+    // Load public config (runtime, so admin changes apply without redeploying)
+    useEffect(() => {
+        if (pathname && pathname.includes('/admin')) return;
+        let cancelled = false;
+        fetch('/api/chat/config', { cache: 'no-store' })
+            .then(async (res) => {
+                if (!res.ok) throw new Error('config request failed');
+                return (await res.json()) as PublicChatConfig;
+            })
+            .then((data) => {
+                if (cancelled || !data || typeof data.enabled !== 'boolean') return;
+                setConfig(data);
+                if (!data.enabled) {
+                    setIsOpen(false);
+                    setIsDocked(false);
+                }
+            })
+            .catch(() => {
+                if (!cancelled) setConfig(FALLBACK_CONFIG);
+            });
+        return () => {
+            cancelled = true;
+        };
+    }, [pathname]);
 
     // Auto dismiss tip after 10s if not interacted
     useEffect(() => {
@@ -28,22 +99,97 @@ export default function AiChatWidget() {
 
     // If iframe takes >6s to load, show helper fallback
     useEffect(() => {
-        if (!isOpen || !isLoading) return;
-        const t = setTimeout(() => {
+        if (!isOpen || !isLoading || config?.mode !== 'embed') return;
+        const timer = setTimeout(() => {
             setIsTimeout(true);
         }, 6000);
-        return () => clearTimeout(t);
-    }, [isOpen, isLoading, iframeKey]);
+        return () => clearTimeout(timer);
+    }, [isOpen, isLoading, iframeKey, config?.mode]);
+
+    // Keep the latest exchange in view
+    useEffect(() => {
+        if (!isOpen || config?.mode !== 'api') return;
+        endRef.current?.scrollIntoView({ block: 'end' });
+    }, [messages, isReplying, chatError, isOpen, config?.mode]);
+
+    const requestReply = useCallback(
+        async (history: ApiMessage[]) => {
+            const session = sessionRef.current;
+            setMessages(history);
+            setIsReplying(true);
+            setChatError(null);
+            setPendingHistory(history);
+            try {
+                const res = await fetch('/api/chat', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ messages: history }),
+                });
+                let data: { success?: boolean; reply?: string; error?: string } | null = null;
+                try {
+                    data = (await res.json()) as { success?: boolean; reply?: string; error?: string };
+                } catch {
+                    data = null;
+                }
+                if (session !== sessionRef.current) return;
+                if (res.ok && data?.success && typeof data.reply === 'string' && data.reply.trim()) {
+                    const assistantMessage: ApiMessage = { role: 'assistant', content: data.reply };
+                    setMessages([...history, assistantMessage]);
+                    setPendingHistory(null);
+                } else {
+                    setChatError(data?.error || t('errorGeneric'));
+                }
+            } catch {
+                if (session !== sessionRef.current) return;
+                setChatError(t('errorGeneric'));
+            } finally {
+                if (session === sessionRef.current) setIsReplying(false);
+            }
+        },
+        [t]
+    );
+
+    const sendMessage = useCallback(
+        (raw?: string) => {
+            const text = (raw ?? input).trim();
+            if (!text || isReplying) return;
+            const userMessage: ApiMessage = { role: 'user', content: text.slice(0, MAX_INPUT_CHARS) };
+            const next: ApiMessage[] = [...messages, userMessage].slice(-20);
+            if (raw === undefined) setInput('');
+            void requestReply(next);
+        },
+        [input, isReplying, messages, requestReply]
+    );
 
     // NEVER render in backend admin pages
     if (pathname && pathname.includes('/admin')) {
         return null;
     }
 
+    if (!config || !config.enabled) {
+        return null;
+    }
+
+    const isApiMode = config.mode === 'api';
+    const title = config.title || t('brand');
+    const subtitle = config.subtitle || t('subtitle');
+    const welcome = config.welcomeMessage || t('tipText');
+    const embedUrl = config.embedUrl || '';
+    const suggestions = [t('suggestion1'), t('suggestion2'), t('suggestion3')];
+
     const handleReload = () => {
+        if (isApiMode) {
+            sessionRef.current += 1;
+            setMessages([]);
+            setInput('');
+            setChatError(null);
+            setPendingHistory(null);
+            setIsReplying(false);
+            return;
+        }
         setIsTimeout(false);
         setIsLoading(true);
-        setIframeKey(prev => prev + 1);
+        setIframeKey((prev) => prev + 1);
     };
 
     const handleDock = (e: React.MouseEvent) => {
@@ -56,6 +202,20 @@ export default function AiChatWidget() {
     const handleUndock = () => {
         setIsDocked(false);
         setIsOpen(true);
+        if (!isApiMode) {
+            setIsLoading(true);
+            setIsTimeout(false);
+        }
+    };
+
+    const handleToggleOpen = () => {
+        const next = !isOpen;
+        setIsOpen(next);
+        setShowTip(false);
+        if (next && !isApiMode) {
+            setIsTimeout(false);
+            setIsLoading(true);
+        }
     };
 
     return (
@@ -97,11 +257,9 @@ export default function AiChatWidget() {
                             </button>
                             <div className="flex items-center gap-2 mb-1">
                                 <Sparkles size={16} className="text-primary fill-primary/20" />
-                                <span className="font-bold text-xs text-slate-900">{t('tipTitle')}</span>
+                                <span className="font-bold text-xs text-slate-900">{title}</span>
                             </div>
-                            <p className="text-xs text-slate-600 leading-relaxed">
-                                {t('tipText')}
-                            </p>
+                            <p className="text-xs text-slate-600 leading-relaxed">{welcome}</p>
                             <div className="absolute -bottom-2 right-8 w-3 h-3 bg-white border-r border-b border-slate-200 transform rotate-45" />
                         </div>
                     )}
@@ -117,29 +275,27 @@ export default function AiChatWidget() {
                         >
                             {/* Header */}
                             <div className="bg-slate-900 text-white px-4 py-3 flex items-center justify-between border-b border-slate-800 flex-shrink-0">
-                                <div className="flex items-center gap-3">
-                                    <div className="relative flex items-center justify-center w-9 h-9 rounded-xl bg-gradient-to-tr from-primary to-orange-400 text-white shadow-md">
+                                <div className="flex items-center gap-3 min-w-0">
+                                    <div className="relative flex items-center justify-center w-9 h-9 shrink-0 rounded-xl bg-gradient-to-tr from-primary to-orange-400 text-white shadow-md">
                                         <Bot size={20} />
                                         <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 border-2 border-slate-900 rounded-full" />
                                     </div>
-                                    <div>
+                                    <div className="min-w-0">
                                         <h3 className="font-bold text-sm leading-tight flex items-center gap-1.5 text-white">
-                                            {t('brand')}
-                                            <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-normal">
+                                            <span className="truncate">{title}</span>
+                                            <span className="shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-normal">
                                                 {t('online')}
                                             </span>
                                         </h3>
-                                        <p className="text-[11px] text-slate-400 leading-none mt-0.5">
-                                            {t('subtitle')}
-                                        </p>
+                                        <p className="text-[11px] text-slate-400 leading-none mt-1 truncate">{subtitle}</p>
                                     </div>
                                 </div>
 
-                                <div className="flex items-center gap-1">
+                                <div className="flex items-center gap-1 shrink-0">
                                     <button
                                         onClick={handleReload}
-                                        title={t('reloadTitle')}
-                                        aria-label={t('reloadTitle')}
+                                        title={isApiMode ? t('newChat') : t('reloadTitle')}
+                                        aria-label={isApiMode ? t('newChat') : t('reloadTitle')}
                                         className="p-1.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-lg transition-colors"
                                     >
                                         <RotateCw size={15} />
@@ -171,52 +327,182 @@ export default function AiChatWidget() {
                                 </div>
                             </div>
 
-                            {/* Iframe Body with Loading State */}
-                            <div className="relative flex-1 w-full bg-slate-50 overflow-hidden">
-                                {isLoading && (
-                                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50 text-slate-500 p-6 gap-3 z-10 text-center">
-                                        {!isTimeout ? (
-                                            <>
-                                                <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
-                                                <span className="text-xs font-medium text-slate-600">{t('loading')}</span>
-                                            </>
-                                        ) : (
-                                            <div className="space-y-3 max-w-xs">
-                                                <p className="text-xs text-slate-600">
-                                                    {t('timeout')}
+                            {isApiMode ? (
+                                /* Native API Chat Body */
+                                <div className="relative flex-1 min-h-0 bg-slate-50 flex flex-col">
+                                    <div className="flex-1 overflow-y-auto px-4 py-4 space-y-3">
+                                        {messages.length === 0 ? (
+                                            <div className="flex h-full flex-col items-center justify-center px-4 text-center">
+                                                <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-tr from-primary to-orange-400 text-white shadow-lg">
+                                                    <Sparkles size={22} />
+                                                </div>
+                                                <p className="text-sm font-bold text-slate-900">{title}</p>
+                                                <p className="mt-1.5 max-w-[280px] text-xs leading-relaxed text-slate-600">
+                                                    {welcome}
                                                 </p>
-                                                <div className="flex items-center justify-center gap-2">
-                                                    <button
-                                                        onClick={handleReload}
-                                                        className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors"
-                                                    >
-                                                        {t('reconnect')}
-                                                    </button>
-                                                    <a
-                                                        href={CHAT_IFRAME_URL}
-                                                        target="_blank"
-                                                        rel="noopener noreferrer"
-                                                        className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition-colors"
-                                                    >
-                                                        {t('openNewWindow')}
-                                                    </a>
+                                                <div className="mt-4 flex w-full max-w-[320px] flex-col gap-2">
+                                                    {suggestions.map((suggestion) => (
+                                                        <button
+                                                            key={suggestion}
+                                                            type="button"
+                                                            onClick={() => sendMessage(suggestion)}
+                                                            disabled={isReplying}
+                                                            className="rounded-xl border border-slate-200 bg-white px-3 py-2 text-left text-xs text-slate-600 transition hover:border-primary/50 hover:bg-orange-50/40 hover:text-slate-900 disabled:opacity-60"
+                                                        >
+                                                            {suggestion}
+                                                        </button>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        ) : (
+                                            messages.map((message, index) =>
+                                                message.role === 'user' ? (
+                                                    <div key={index} className="flex justify-end">
+                                                        <div className="max-w-[84%] rounded-2xl rounded-tr-md bg-primary px-3.5 py-2.5 text-[13px] leading-relaxed text-white whitespace-pre-wrap break-words shadow-sm">
+                                                            {message.content}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div key={index} className="flex items-start gap-2">
+                                                        <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-primary">
+                                                            <Bot size={15} />
+                                                        </span>
+                                                        <div className="max-w-[84%] rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 text-[13px] leading-relaxed text-slate-700 whitespace-pre-wrap break-words shadow-sm">
+                                                            {message.content}
+                                                        </div>
+                                                    </div>
+                                                )
+                                            )
+                                        )}
+
+                                        {isReplying && (
+                                            <div className="flex items-start gap-2">
+                                                <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-orange-50 text-primary">
+                                                    <Bot size={15} />
+                                                </span>
+                                                <div className="flex items-center gap-2 rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-2.5 text-xs text-slate-500 shadow-sm">
+                                                    <Loader2 size={14} className="animate-spin text-primary" />
+                                                    {t('thinking')}
                                                 </div>
                                             </div>
                                         )}
+                                        <div ref={endRef} />
                                     </div>
-                                )}
-                                <iframe
-                                    key={iframeKey}
-                                    src={CHAT_IFRAME_URL}
-                                    onLoad={() => {
-                                        setIsLoading(false);
-                                        setIsTimeout(false);
-                                    }}
-                                    className="w-full h-full border-0"
-                                    allow="microphone"
-                                    title={t('iframeTitle')}
-                                />
-                            </div>
+
+                                    {chatError && (
+                                        <div className="mx-3 mb-2 flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+                                            <AlertTriangle size={14} className="shrink-0" />
+                                            <span className="flex-1 leading-relaxed">{chatError}</span>
+                                            {pendingHistory && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => void requestReply(pendingHistory)}
+                                                    disabled={isReplying}
+                                                    className="shrink-0 rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-bold text-white transition hover:bg-red-700 disabled:opacity-60"
+                                                >
+                                                    {t('retry')}
+                                                </button>
+                                            )}
+                                        </div>
+                                    )}
+
+                                    <form
+                                        onSubmit={(e) => {
+                                            e.preventDefault();
+                                            sendMessage();
+                                        }}
+                                        className="shrink-0 border-t border-slate-200 bg-white p-3"
+                                    >
+                                        <div className="flex items-end gap-2">
+                                            <textarea
+                                                rows={1}
+                                                value={input}
+                                                onChange={(e) => setInput(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
+                                                        e.preventDefault();
+                                                        sendMessage();
+                                                    }
+                                                }}
+                                                maxLength={MAX_INPUT_CHARS}
+                                                placeholder={t('inputPlaceholder')}
+                                                aria-label={t('inputPlaceholder')}
+                                                className="min-h-[42px] max-h-28 flex-1 resize-none rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-800 outline-none transition placeholder:text-slate-400 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/15"
+                                            />
+                                            <button
+                                                type="submit"
+                                                disabled={!input.trim() || isReplying}
+                                                title={t('sendAria')}
+                                                aria-label={t('sendAria')}
+                                                className="flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-primary to-orange-400 text-white shadow-md transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-40"
+                                            >
+                                                {isReplying ? (
+                                                    <Loader2 size={17} className="animate-spin" />
+                                                ) : (
+                                                    <Send size={17} />
+                                                )}
+                                            </button>
+                                        </div>
+                                        <p className="mt-1.5 text-center text-[10px] text-slate-400">{t('apiHint')}</p>
+                                    </form>
+                                </div>
+                            ) : (
+                                /* Iframe Body with Loading State */
+                                <div className="relative flex-1 w-full bg-slate-50 overflow-hidden">
+                                    {isLoading && embedUrl && (
+                                        <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-50 text-slate-500 p-6 gap-3 z-10 text-center">
+                                            {!isTimeout ? (
+                                                <>
+                                                    <div className="w-8 h-8 border-3 border-primary border-t-transparent rounded-full animate-spin" />
+                                                    <span className="text-xs font-medium text-slate-600">
+                                                        {t('loading')}
+                                                    </span>
+                                                </>
+                                            ) : (
+                                                <div className="space-y-3 max-w-xs">
+                                                    <p className="text-xs text-slate-600">{t('timeout')}</p>
+                                                    <div className="flex items-center justify-center gap-2">
+                                                        <button
+                                                            onClick={handleReload}
+                                                            className="px-3 py-1.5 bg-primary text-white text-xs font-bold rounded-lg hover:bg-primary/90 transition-colors"
+                                                        >
+                                                            {t('reconnect')}
+                                                        </button>
+                                                        <a
+                                                            href={embedUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="px-3 py-1.5 bg-slate-200 text-slate-700 text-xs font-medium rounded-lg hover:bg-slate-300 transition-colors"
+                                                        >
+                                                            {t('openNewWindow')}
+                                                        </a>
+                                                    </div>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
+                                    {embedUrl ? (
+                                        <iframe
+                                            key={iframeKey}
+                                            src={embedUrl}
+                                            onLoad={() => {
+                                                setIsLoading(false);
+                                                setIsTimeout(false);
+                                            }}
+                                            className="w-full h-full border-0"
+                                            allow="microphone"
+                                            title={t('iframeTitle')}
+                                        />
+                                    ) : (
+                                        <div className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+                                            <AlertTriangle size={22} className="text-amber-500" />
+                                            <p className="text-xs leading-relaxed text-slate-600">
+                                                {t('unavailable')}
+                                            </p>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
                         </div>
                     )}
 
@@ -224,10 +510,7 @@ export default function AiChatWidget() {
                     <div className="flex items-center gap-1 bg-gradient-to-r from-primary via-orange-500 to-amber-500 text-white rounded-full shadow-xl hover:shadow-2xl transition-all duration-200 border border-white/20 p-1 pl-3.5 ml-auto">
                         {/* Main Trigger Button */}
                         <button
-                            onClick={() => {
-                                setIsOpen(!isOpen);
-                                setShowTip(false);
-                            }}
+                            onClick={handleToggleOpen}
                             className="flex items-center gap-2.5 py-1.5 text-white font-bold text-sm tracking-wide cursor-pointer select-none"
                             aria-label={isOpen ? t('closeAria') : t('openAria')}
                         >

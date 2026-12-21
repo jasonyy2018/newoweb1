@@ -2,6 +2,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
     ArrowRight,
+    Bot,
     ChevronRight,
     Clock,
     FileText,
@@ -328,6 +329,21 @@ export default async function AdminDashboardPage({
                                 <span className="block text-sm font-bold text-[#1C1917]">运行 GEO 审计</span>
                                 <span className="block text-xs text-[#8B8378]">
                                     检查全站页面的大模型引用就绪度
+                                </span>
+                            </span>
+                            <ChevronRight size={15} className="text-[#CFC8BC]" />
+                        </Link>
+                        <Link
+                            href={`/${locale}/admin/ai-chat`}
+                            className="flex items-center gap-3 rounded-xl px-3 py-3 transition hover:bg-[#FAF8F4]"
+                        >
+                            <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
+                                <Bot size={16} />
+                            </span>
+                            <span className="min-w-0 flex-1">
+                                <span className="block text-sm font-bold text-[#1C1917]">配置 AI 客服</span>
+                                <span className="block text-xs text-[#8B8378]">
+                                    管理 MaxKB 接入方式、连接测试与前台展示
                                 </span>
                             </span>
                             <ChevronRight size={15} className="text-[#CFC8BC]" />

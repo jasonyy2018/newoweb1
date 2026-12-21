@@ -3,7 +3,6 @@ import type { NextConfig } from 'next';
 
 const withNextIntl = createNextIntlPlugin();
 
-const chatServiceUrl = (process.env.CHAT_SERVICE_URL || '').replace(/\/+$/, '');
 const isProd = process.env.NODE_ENV === 'production';
 // Only emit HTTPS-only headers when the site is actually served over HTTPS.
 // Otherwise `upgrade-insecure-requests` makes browsers try to load CSS/JS over HTTPS on an HTTP deployment.
@@ -56,17 +55,6 @@ const nextConfig: NextConfig = {
                 hostname: 'images.unsplash.com',
             },
         ],
-    },
-
-    // 反向代理 AI 客服服务（仅当配置了 CHAT_SERVICE_URL 时启用）
-    async rewrites() {
-        if (!chatServiceUrl) return [];
-        return [
-            {
-                source: '/chat/:path*',
-                destination: `${chatServiceUrl}/chat/:path*`,
-            },
-        ];
     },
 
     // HTTP headers 优化

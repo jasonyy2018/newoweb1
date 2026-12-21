@@ -4,6 +4,7 @@ import React, { useEffect, useState, useTransition } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
+    Bot,
     ExternalLink,
     FileText,
     Image as ImageIcon,
@@ -43,6 +44,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
                 icon: MessageSquare,
                 badge: 'pending',
             },
+            { key: 'ai-chat', href: '/admin/ai-chat', label: 'AI 客服', icon: Bot },
         ],
     },
     {
@@ -61,6 +63,7 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
 const PAGE_META: Record<string, { title: string; section: string }> = {
     overview: { title: '运营总览', section: '工作台' },
     consultations: { title: '咨询线索', section: '客户' },
+    'ai-chat': { title: 'AI 客服', section: '客户' },
     articles: { title: '文章与内容', section: '内容' },
     geo: { title: 'GEO 审计', section: '内容' },
     images: { title: '媒体健康', section: '系统' },
@@ -70,6 +73,7 @@ function resolveActiveKey(pathname: string): string {
     const normalized = pathname.replace(/^\/(zh|en|ja)(?=\/|$)/, '') || '/';
     if (normalized === '/admin' || normalized === '/admin/') return 'overview';
     if (normalized.startsWith('/admin/consultations')) return 'consultations';
+    if (normalized.startsWith('/admin/ai-chat')) return 'ai-chat';
     if (normalized.startsWith('/admin/articles')) return 'articles';
     if (normalized.startsWith('/admin/geo')) return 'geo';
     if (normalized.startsWith('/admin/images')) return 'images';

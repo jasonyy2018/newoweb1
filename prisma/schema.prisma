@@ -20,3 +20,19 @@ model Consultation {
 
   @@map("consultations")
 }
+
+model AiChatSetting {
+  id             Int      @id @default(1)
+  enabled        Boolean  @default(true)
+  mode           String   @default("embed") @db.VarChar(20)
+  baseUrl        String   @default("") @db.VarChar(500)
+  embedToken     String   @default("") @db.VarChar(200)
+  appId          String   @default("") @db.VarChar(200)
+  apiKey         String   @default("") @db.Text
+  title          String   @default("葳澄简小助理") @db.VarChar(100)
+  subtitle       String   @default("WSAI 企业级智能问答") @db.VarChar(200)
+  welcomeMessage String   @default("您好！我是您的专属 AI 客服，点击即可咨询解决方案与技术细节。") @db.Text
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  @@map("ai_chat_settings")
+}
