@@ -165,12 +165,20 @@ export async function proxyAiChatRequest(
         }
 
         let responseBody: BodyInit | null = upstream.body;
+        const contentType = (upstream.headers.get('content-type') || '').toLowerCase();
         const isProfileRequest =
             method === 'GET' && upstreamBasePath === '/chat' && segments.join('/') === 'api/v3/profile';
+        const isChatDocument =
+            method === 'GET' &&
+            upstreamBasePath === '/chat' &&
+            upstream.ok &&
+            contentType.includes('text/html') &&
+            segments[0] !== 'api' &&
+            segments[0] !== 'assets';
         if (
             isProfileRequest &&
             upstream.ok &&
-            (upstream.headers.get('content-type') || '').toLowerCase().includes('application/json')
+            contentType.includes('application/json')
         ) {
             const raw = await upstream.text();
             try {
@@ -186,6 +194,9 @@ export async function proxyAiChatRequest(
             } catch {
                 responseBody = raw;
             }
+        } else if (isChatDocument) {
+            const raw = await upstream.text();
+            responseBody = raw.replace(/href="\/chat\/favicon\.ico"/g, 'href="/chat/favicon.ico?v=2"');
         }
 
         return new Response(responseBody, {
