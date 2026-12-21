@@ -168,7 +168,7 @@ export default function AiChatSettingsClient({ initialConfig }: { initialConfig:
             <PageHeader
                 eyebrow="客户触达"
                 title="AI 客服"
-                description="接入 MaxKB 知识库问答应用，统一管理前台智能客服的开关、服务地址、接入方式与展示文案；保存后前台立即生效。"
+                description="接入 MaxKB 知识库问答应用，统一管理前台智能客服的开关、服务地址、接入方式与展示文案；保存后无需重新部署，前台重新打开客服或切回页面标签时自动同步。"
                 actions={
                     <>
                         <span
@@ -537,7 +537,7 @@ export default function AiChatSettingsClient({ initialConfig }: { initialConfig:
 
                         <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-[#F0ECE4] pt-5">
                             <span className="text-[11px] text-[#9A9286]">
-                                保存后自动刷新前台客服配置，无需重新部署。
+                                保存后无需重新部署；已打开的前台页面会在重新打开客服或切回标签页时自动同步最新配置。
                             </span>
                             <button
                                 type="button"

@@ -46,20 +46,33 @@ export async function testMaxKbConnection(config: AiChatRuntimeConfig): Promise<
             return { ok: false, latencyMs: 0, message: '请填写 MaxKB 分享访问 Token' };
         }
         try {
-            const url = `${baseUrl}/chat/${encodeURIComponent(config.embedToken)}`;
+            // Validate the share token through the same profile endpoint MaxKB's embed
+            // page uses. The page itself returns 200 even for an invalid token.
+            const url = `${baseUrl}/chat/api/v3/profile?access_token=${encodeURIComponent(config.embedToken)}`;
             const res = await fetch(url, {
                 method: 'GET',
                 redirect: 'manual',
-                headers: { 'User-Agent': 'WSAI-Admin-Connection-Test/1.0' },
+                headers: {
+                    Accept: 'application/json',
+                    'User-Agent': 'WSAI-Admin-Connection-Test/1.0',
+                },
                 signal: AbortSignal.timeout(8000),
             });
             const latencyMs = Date.now() - startedAt;
-            if (res.status >= 200 && res.status < 400) {
+            if (res.ok) {
                 return {
                     ok: true,
                     latencyMs,
                     status: res.status,
-                    message: `MaxKB 内嵌页面可访问（HTTP ${res.status}，${latencyMs}ms）`,
+                    message: `MaxKB 分享链接有效（HTTP ${res.status}，${latencyMs}ms）`,
+                };
+            }
+            if (res.status === 404) {
+                return {
+                    ok: false,
+                    latencyMs,
+                    status: res.status,
+                    message: '分享 Token 无效或分享链接已失效，请检查 Token',
                 };
             }
             return { ok: false, latencyMs, status: res.status, message: describeStatus(res.status) };

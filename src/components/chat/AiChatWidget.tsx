@@ -63,31 +63,71 @@ export default function AiChatWidget() {
     const [pendingHistory, setPendingHistory] = useState<ApiMessage[] | null>(null);
     const sessionRef = useRef(0);
     const endRef = useRef<HTMLDivElement | null>(null);
+    const configRef = useRef<PublicChatConfig | null>(null);
+    const configLoadedOnceRef = useRef(false);
 
     // Load public config (runtime, so admin changes apply without redeploying)
+    const refreshConfig = useCallback(async () => {
+        if (pathname && pathname.includes('/admin')) return;
+        try {
+            const res = await fetch('/api/chat/config', {
+                cache: 'no-store',
+                headers: { 'Cache-Control': 'no-cache' },
+            });
+            if (!res.ok) throw new Error('config request failed');
+            const data = (await res.json()) as PublicChatConfig;
+            if (!data || typeof data.enabled !== 'boolean') return;
+            const previous = configRef.current;
+            const targetChanged =
+                !!previous &&
+                (previous.embedUrl !== data.embedUrl || previous.mode !== data.mode || previous.enabled !== data.enabled);
+            configRef.current = data;
+            setConfig(data);
+            if (targetChanged) {
+                if (data.mode === 'api' || !data.enabled) {
+                    sessionRef.current += 1;
+                    setIsReplying(false);
+                    setChatError(null);
+                    setPendingHistory(null);
+                }
+                if (data.mode === 'embed' && data.enabled && data.embedUrl) {
+                    setIframeKey((prev) => prev + 1);
+                    setIsLoading(true);
+                    setIsTimeout(false);
+                }
+            }
+            if (!data.enabled) {
+                setIsOpen(false);
+                setIsDocked(false);
+            }
+        } catch {
+            // Keep the current config on later refresh failures; only use the fallback on first load.
+            if (!configLoadedOnceRef.current) {
+                configRef.current = FALLBACK_CONFIG;
+                setConfig(FALLBACK_CONFIG);
+            }
+        } finally {
+            configLoadedOnceRef.current = true;
+        }
+    }, [pathname]);
+
+    useEffect(() => {
+        void refreshConfig();
+    }, [refreshConfig]);
+
+    // Sync admin changes when the visitor returns to an already-open tab
     useEffect(() => {
         if (pathname && pathname.includes('/admin')) return;
-        let cancelled = false;
-        fetch('/api/chat/config', { cache: 'no-store' })
-            .then(async (res) => {
-                if (!res.ok) throw new Error('config request failed');
-                return (await res.json()) as PublicChatConfig;
-            })
-            .then((data) => {
-                if (cancelled || !data || typeof data.enabled !== 'boolean') return;
-                setConfig(data);
-                if (!data.enabled) {
-                    setIsOpen(false);
-                    setIsDocked(false);
-                }
-            })
-            .catch(() => {
-                if (!cancelled) setConfig(FALLBACK_CONFIG);
-            });
-        return () => {
-            cancelled = true;
+        const handleFocus = () => {
+            if (document.visibilityState === 'visible') void refreshConfig();
         };
-    }, [pathname]);
+        window.addEventListener('focus', handleFocus);
+        document.addEventListener('visibilitychange', handleFocus);
+        return () => {
+            window.removeEventListener('focus', handleFocus);
+            document.removeEventListener('visibilitychange', handleFocus);
+        };
+    }, [pathname, refreshConfig]);
 
     // Auto dismiss tip after 10s if not interacted
     useEffect(() => {
@@ -202,6 +242,7 @@ export default function AiChatWidget() {
     const handleUndock = () => {
         setIsDocked(false);
         setIsOpen(true);
+        void refreshConfig();
         if (!isApiMode) {
             setIsLoading(true);
             setIsTimeout(false);
@@ -212,9 +253,12 @@ export default function AiChatWidget() {
         const next = !isOpen;
         setIsOpen(next);
         setShowTip(false);
-        if (next && !isApiMode) {
-            setIsTimeout(false);
-            setIsLoading(true);
+        if (next) {
+            void refreshConfig();
+            if (!isApiMode) {
+                setIsTimeout(false);
+                setIsLoading(true);
+            }
         }
     };
 
